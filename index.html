@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Haushelden</title>
+<meta name="theme-color" content="#ffb84d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff6e5; --bg2:#ffe9c7; --card:#ffffff; --ink:#3a2e4f; --muted:#7a6f8c;
+  --line:#efe3d0; --ok:#2bb673; --okbg:#e3f8ec; --warn:#ff8a3d; --bad:#e5484d; --badbg:#fdeaea;
+  --gold:#ffc83d; --sky:#4aa8ff; --lock:#b9b0c6;
+  --kid-a:#3d8bfd; --kid-a-soft:#e3efff;
+  --kid-b:#ff7aa8; --kid-b-soft:#ffe6ef;
+  --radius:22px; --shadow:0 6px 0 rgba(58,46,79,.08), 0 10px 24px rgba(58,46,79,.08);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Fredoka","Trebuchet MS",system-ui,sans-serif; color:var(--ink);
+  background:var(--bg) radial-gradient(circle at 10% 0%, #fff 0, transparent 40%) fixed;
+  min-height:100vh; font-size:18px; padding-bottom:96px;
+}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+header.top{display:flex;align-items:center;gap:12px;margin:4px 0 16px}
+.logo{font-weight:700;font-size:30px;letter-spacing:.5px}
+.logo span{color:var(--warn)}
+.clock{margin-left:auto;text-align:right;color:var(--muted);font-size:16px;line-height:1.2}
+.clock b{display:block;color:var(--ink);font-size:24px}
+.parentbar{background:#3a2e4f;color:#fff;border-radius:16px;padding:10px 14px;display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:16px}
+.parentbar button{margin-left:auto;background:#fff;color:#3a2e4f;border-radius:12px;padding:6px 12px;font-weight:600}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.kidcard{display:flex;flex-direction:column;gap:14px;text-align:left;border:4px solid transparent;transition:transform .12s}
+.kidcard:active{transform:scale(.98)}
+.kidcard.a{border-color:var(--kid-a-soft)} .kidcard.b{border-color:var(--kid-b-soft)}
+.kidhead{display:flex;align-items:center;gap:14px}
+.avatar{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:46px;flex:none;overflow:hidden;border:4px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.avatar img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.avatar img.def{object-fit:cover;object-position:50% 4%;transform:scale(1.05)}
+.avatar.sm{width:52px;height:52px;font-size:28px;border-width:3px}
+.a .avatar,.avatar.a{background:var(--kid-a-soft)} .b .avatar,.avatar.b{background:var(--kid-b-soft)}
+.kidname{font-size:28px;font-weight:700;line-height:1.1}
+.kidsub{color:var(--muted);font-size:16px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:var(--bg);border-radius:14px;padding:8px 12px;font-size:16px;display:flex;align-items:center;gap:6px}
+.pill b{font-size:20px}
+.go{display:block;text-align:center;border-radius:16px;padding:14px;font-weight:600;font-size:20px;color:#fff}
+.a .go{background:var(--kid-a)} .b .go{background:var(--kid-b)}
+.bar{height:14px;background:var(--line);border-radius:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--warn));border-radius:10px;transition:width .3s}
+
+.dayhead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.back{width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:var(--shadow);font-size:24px;display:grid;place-items:center;flex:none}
+.daynav{display:flex;align-items:center;gap:8px;margin-left:auto}
+.daynav button{width:48px;height:48px;border-radius:14px;background:#fff;box-shadow:var(--shadow);font-size:22px}
+.daynav button:disabled{opacity:.3}
+.datelabel{font-weight:600;font-size:20px;text-align:center;min-width:150px;line-height:1.15}
+.datelabel small{display:block;font-weight:400;color:var(--muted);font-size:14px}
+section.block{margin:16px 0}
+.blocktitle{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 4px 10px}
+.blocktitle h2{margin:0;font-size:24px}
+.blocktitle .hint{color:var(--muted);font-size:15px}
+.tasks{display:grid;gap:10px}
+.task{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;border-radius:18px;padding:12px 14px;box-shadow:var(--shadow);border:3px solid transparent;min-height:68px;transition:transform .1s, background .2s}
+.task:active{transform:scale(.985)}
+.task .em{font-size:32px;width:44px;text-align:center;flex:none}
+.task .tx{flex:1;font-size:19px;line-height:1.2}
+.task .tx small{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.check{width:44px;height:44px;border-radius:50%;border:4px solid var(--line);display:grid;place-items:center;flex:none;font-size:24px;color:#fff;transition:all .2s}
+.task.done{background:var(--okbg);border-color:#bfeccf}
+.task.done .check{background:var(--ok);border-color:var(--ok)}
+.task.locked{opacity:.6}
+.task.locked .check{border-style:dashed}
+.banner{border-radius:16px;padding:12px 14px;margin:0 0 10px;font-size:17px;display:flex;gap:10px;align-items:center}
+.banner.night{background:#ece6ff;color:#4b3c8a}
+.banner.sick{background:#e8f6ff;color:#1d5f8a}
+.banner.late{background:#fff0d9;color:#8a5a12}
+.banner.done{background:var(--okbg);color:#16764a}
+.monthrow{display:flex;flex-wrap:wrap;gap:8px;margin:2px 4px 12px}
+.mchip{font-size:14px;border-radius:12px;padding:5px 9px;background:#fff;border:2px dashed var(--line);color:var(--muted)}
+.mchip.ok{border:2px solid #bfeccf;background:var(--okbg);color:#16764a}
+.btn{border-radius:14px;padding:12px 16px;font-weight:600;background:#fff;box-shadow:var(--shadow)}
+.btn.primary{background:var(--warn);color:#fff}
+.btn.danger{background:var(--badbg);color:var(--bad)}
+.btn.small{padding:8px 12px;font-size:16px}
+
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -4px 20px rgba(58,46,79,.1);display:flex;justify-content:center;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav.bottom button{flex:1;max-width:220px;border-radius:16px;padding:8px 6px;font-size:15px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.bottom button .i{font-size:26px}
+nav.bottom button.on{background:var(--bg);color:var(--ink)}
+
+.seg{display:flex;background:#fff;border-radius:16px;padding:5px;box-shadow:var(--shadow);margin-bottom:16px;gap:4px}
+.seg button{flex:1;border-radius:12px;padding:10px 6px;font-weight:600;color:var(--muted);font-size:16px}
+.seg button.on{background:var(--warn);color:#fff}
+.weekkid{display:flex;flex-direction:column;gap:14px}
+.money{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.big{font-size:44px;font-weight:700;line-height:1}
+.big small{font-size:18px;color:var(--muted);font-weight:500}
+.wgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.wday{background:var(--bg);border-radius:14px;padding:8px 2px;text-align:center;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:92px}
+.wday b{font-size:15px}
+.wday .st{font-size:26px;line-height:1}
+.wday .sub{font-size:12px;color:var(--muted);min-height:14px}
+.wday.full{background:var(--okbg)}
+.wday.miss{background:var(--badbg)}
+.wday.today{outline:3px solid var(--gold)}
+.wday.future{opacity:.55}
+.lines{display:grid;gap:6px;font-size:16px}
+.line{display:flex;justify-content:space-between;gap:10px;border-bottom:2px dotted var(--line);padding-bottom:6px}
+.line:last-child{border-bottom:0}
+.line b{white-space:nowrap}
+.neg{color:var(--bad)} .posi{color:var(--ok)} .mut{color:var(--muted)}
+.note{color:var(--muted);font-size:15px;line-height:1.4}
+
+.field{display:grid;gap:6px;margin:10px 0}
+.field label{font-size:15px;color:var(--muted)}
+.field input[type=text],.field input[type=tel]{font:inherit;padding:12px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+.modalbg{position:fixed;inset:0;background:rgba(40,30,60,.45);display:grid;place-items:center;z-index:20;padding:16px}
+.modal{background:#fff;border-radius:26px;padding:22px;max-width:380px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal h3{margin:0 0 6px;font-size:24px}
+.modal p{margin:0 0 12px;color:var(--muted);font-size:16px}
+.dots{display:flex;justify-content:center;gap:14px;margin:14px 0}
+.dots i{width:18px;height:18px;border-radius:50%;border:3px solid var(--line)}
+.dots i.f{background:var(--warn);border-color:var(--warn)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pad button{background:var(--bg);border-radius:18px;padding:14px 0;font-size:26px;font-weight:600}
+.pad button:active{background:var(--bg2)}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#3a2e4f;color:#fff;padding:12px 18px;border-radius:16px;font-size:17px;z-index:30;max-width:90vw;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:1}
+.confetti{position:fixed;top:-40px;font-size:30px;z-index:40;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@media (max-width:560px){
+  body{font-size:17px}
+  .wgrid{gap:3px} .wday{padding:6px 0;min-height:84px} .wday .st{font-size:20px}
+  .big{font-size:36px}
+  .datelabel{min-width:0;font-size:17px}
+  .avatar{width:68px;height:68px;font-size:38px}
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<nav class="bottom" id="nav"></nav>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* ================= Aufgaben ================= */
+const DAILY = [
+  {id:'d1', e:'👟', t:'Schuhe, Taschen und Jacken weggeräumt'},
+  {id:'d2', e:'🍽️', t:'Tisch abgeräumt, Geschirr in die Spülmaschine'},
+  {id:'d3', e:'🧻', t:'Flaschen und Taschentücher aus dem Zimmer geräumt'},
+  {id:'d4', e:'🧺', t:'Wäsche in den Wäschekorb'},
+  {id:'d5', e:'🎒', t:'Schultasche gepackt, nicht gebrauchte Schulsachen im Regal'},
+  {id:'d6', e:'👚', t:'Kleidung für den nächsten Tag rausgelegt'}
+];
+/* Duschen: alle 2 Tage ohne Aufforderung. Fällig, wenn am Vortag nicht geduscht wurde. Dann zählt es als zusätzliche Tagesaufgabe. */
+const SHOWER = {id:'sh', e:'🚿', t:'Geduscht, ohne Aufforderung'};
+function showerDue(kidId, k){ return !rec(kidId, key(addDays(parse(k),-1))).daily.sh; }
+function tasksFor(kidId, k){ return showerDue(kidId, k) ? [...DAILY, SHOWER] : DAILY; }
+function dayDone(kidId, k){ const r = rec(kidId, k), ts = tasksFor(kidId, k); return {done: ts.filter(t=>r.daily[t.id]).length, total: ts.length}; }
+const EXTRA = [
+  {id:'x1', e:'🍴', t:'Spülmaschine ausgeräumt'},
+  {id:'x2', e:'🪶', t:'Zimmer abgestaubt'},
+  {id:'x3', e:'🗑️', t:'Alle Mülleimer geleert'},
+  {id:'x4', e:'🛁', t:'Kinderbad geputzt'},
+  {id:'x5', e:'👕', t:'Eine Waschmaschine Wäsche gefaltet'},
+  {id:'x6', e:'🥾', t:'Schuhe geputzt'}
+];
+const BONUS = [
+  {id:'b1', e:'🪜', t:'Treppen gesaugt (kleiner Sauger) und gewischt'},
+  {id:'b2', e:'🚗', t:'Auto gesaugt und geputzt'},
+  {id:'b3', e:'🍂', t:'Einfahrt und Terrasse gekehrt, Laub weggebracht'},
+  {id:'b4', e:'👔', t:'Bei der Bügelwäsche geholfen'},
+  {id:'b5', e:'🍳', t:'Ein Essen geplant und gekocht', s:'nicht nur pure Nudeln oder Ei'}
+];
+const EXTRA_PENALTY = 0.5;   // € pro fehlender Pflicht-Zusatzaufgabe
+const BONUS_WALLET_MAX = 1;  // € Bonus pro Woche ins Portemonnaie
+const UNLOCK_MIN = 17*60+30; // Tagesaufgaben ab 17:30
+const PARENT_TIMEOUT = 5*60*1000;
+
+/* ================= Speicher ================= */
+const LS = 'haushelden-v1';
+function defaults(){
+  return {
+    v:1, pin:null,
+    kids:[
+      {id:'a', name:'Sohn', age:11, base:4, req:2, emoji:'🚴', img:null, code:''},
+      {id:'b', name:'Tochter', age:8,  base:3, req:1, emoji:'🐶', img:null, code:''}
+    ],
+    days:{}, sparOut:{a:0,b:0}
+  };
+}
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(LS)); if(s && s.kids && s.days) return s; }catch(e){}
+  return defaults();
+}
+let S = load();
+function save(){
+  prune();
+  try{ localStorage.setItem(LS, JSON.stringify(S)); }
+  catch(e){ if(!DB.doc) toast('⚠️ Speichern hat nicht geklappt. Ist der Speicher voll?'); }
+  remoteSave();
+}
+/* Alte Tage (älter als 10 Wochen) wegräumen; ihr Spardosen-Geld bleibt in sparIn erhalten. */
+function prune(){
+  const cut = key(addDays(monday(NOW()), -70));
+  const old = Object.keys(S.days).filter(k => key(monday(parse(k))) < cut);
+  if(!old.length) return;
+  S.sparIn = S.sparIn || {};
+  for(const kid of S.kids){
+    const weeks = {};
+    for(const k of old){ const r = S.days[k][kid.id]; if(r){ const m = key(monday(parse(k))); weeks[m] = (weeks[m]||0) + cnt(r.bonus); } }
+    for(const m in weeks) S.sparIn[kid.id] = (S.sparIn[kid.id]||0) + Math.max(0, weeks[m] - BONUS_WALLET_MAX);
+  }
+  for(const k of old) delete S.days[k];
+}
+
+/* ===== Online-Speicher (wenn die App als Claude-Seite läuft) ===== */
+const DB = {doc:null, img:null, dirty:false, busy:false, again:false, lastImg:''};
+function remoteParts(){
+  const imgs = {}; S.kids.forEach(k => imgs[k.id] = k.img || null);
+  return {state:{...S, kids:S.kids.map(k => ({...k, img:null}))}, imgs};
+}
+function remoteSave(){
+  if(!DB.doc) return;
+  DB.dirty = true;
+  clearTimeout(DB.t); DB.t = setTimeout(remoteFlush, 600);
+}
+async function remoteFlush(){
+  if(!DB.doc) return;
+  if(DB.busy){ DB.again = true; return; }
+  DB.busy = true;
+  try{
+    const {state, imgs} = remoteParts();
+    await DB.doc.set(state);
+    const ij = JSON.stringify(imgs);
+    if(ij !== DB.lastImg){ await DB.img.set(imgs); DB.lastImg = ij; }
+    if(!DB.again) DB.dirty = false;
+  }catch(e){ toast('⚠️ Online-Speichern hat nicht geklappt. Die Haken bleiben auf diesem Gerät.'); }
+  DB.busy = false;
+  if(DB.again){ DB.again = false; remoteFlush(); }
+}
+async function remoteInit(){
+  if(!window.claude || !window.claude.use) return;
+  let db = null; try{ db = await window.claude.use('db'); }catch(e){}
+  if(!db) return;
+  const doc = db.doc('app/state'), img = db.doc('app/images');
+  let first = true;
+  const timer = setTimeout(()=>{ if(first) toast('Online-Speicher noch nicht erreichbar. Die Haken bleiben vorerst auf diesem Gerät.'); }, 10000);
+  img.onSnapshot(snap => {
+    if(!snap.exists || DB.dirty) return;
+    const d = snap.data(); DB.lastImg = JSON.stringify(d);
+    let ch = false; S.kids.forEach(k => { const v = d[k.id] || null; if(v !== (k.img||null)){ k.img = v; ch = true; } });
+    if(ch){ try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){} safeRender(); }
+  }, ()=>{});
+  doc.onSnapshot(snap => {
+    if(snap.metadata && snap.metadata.hasPendingWrites) return;
+    if(first && !(snap.metadata && snap.metadata.fromCache)){ first = false; clearTimeout(timer); }
+    DB.doc = doc; DB.img = img;
+    if(!snap.exists){ if(first || !DB.dirty) remoteSave(); return; }   // erster Start: lokale Daten hochladen
+    if(DB.dirty) return;
+    const d = snap.data();
+    const imgs = {}; S.kids.forEach(k => imgs[k.id] = k.img || null);
+    const next = JSON.parse(JSON.stringify(d)); next.kids.forEach(k => k.img = imgs[k.id] || null);
+    if(JSON.stringify(next) !== JSON.stringify(S)){ S = next; try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){} safeRender(); }
+  }, ()=>{ clearTimeout(timer); });
+}
+function safeRender(){ if(!document.querySelector('.modalbg') && !(document.activeElement && document.activeElement.matches('input'))) render(); }
+const EMPTY = {daily:{}, extra:{}, bonus:{}, sick:false};
+function rec(kidId, k, create){
+  let d = S.days[k];
+  if(!d){ if(!create) return EMPTY; d = S.days[k] = {}; }
+  let r = d[kidId];
+  if(!r){ if(!create) return EMPTY; r = d[kidId] = {daily:{}, extra:{}, bonus:{}, sick:false}; }
+  return r;
+}
+const cnt = o => Object.keys(o||{}).filter(k=>o[k]).length;
+
+/* ================= Datum ================= */
+const pad2 = n => String(n).padStart(2,'0');
+const key = d => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const parse = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y,m-1,d); };
+const addDays = (d,n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate()+n); return x; };
+const monday = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return addDays(x, -((x.getDay()+6)%7)); };
+const NOW = () => new Date();
+const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+const WDL = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const MON = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const longDate = d => `${WDL[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`;
+const shortDate = d => `${d.getDate()}.${d.getMonth()+1}.`;
+const eur = n => (Math.round(n*100)/100).toFixed(2).replace('.',',') + ' €';
+const r2 = n => Math.round(n*100)/100;
+const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* Darf ein Kind an Tag k abhaken? */
+function windowFor(kind, k){
+  const now = NOW(), today = key(now), yest = key(addDays(now,-1));
+  if(k === today){
+    if(kind === 'daily'){
+      const m = now.getHours()*60 + now.getMinutes();
+
+    }
+    return {ok:true};
+  }
+  if(k === yest) return {ok:true, late:true};
+  if(k > today) return {ok:false, why:'Dieser Tag kommt erst noch.'};
+  return {ok:false, why:'Dieser Tag ist vorbei. Nur Eltern können ihn noch ändern.'};
+}
+
+/* ================= Rechnen ================= */
+function calcWeek(kid, mon){
+  const now = NOW(), today = key(now), yest = key(addDays(now,-1));
+  const share = kid.base/7;
+  let earned=0, lost=0, open=0, extras=0, bonus=0; const days=[];
+  for(let i=0;i<7;i++){
+    const d = addDays(mon,i), k = key(d), r = rec(kid.id,k);
+    const {done, total} = dayDone(kid.id, k);
+    const state = k > today ? 'future' : (k >= yest ? 'open' : 'closed');
+    const got = r.sick ? share : share*done/total;
+    earned += got;
+    if(state === 'closed') lost += share - got; else open += share - got;
+    extras += cnt(r.extra); bonus += cnt(r.bonus);
+    days.push({d, k, done, total, sick:!!r.sick, state, got, ex:cnt(r.extra), bo:cnt(r.bonus)});
+  }
+  const sun = key(addDays(mon,6));
+  const over = today > sun, payday = today === sun;
+  const missingEx = Math.max(0, kid.req - extras);
+  const penalty = missingEx * EXTRA_PENALTY;
+  const applyPen = over || payday;
+  const walletBonus = Math.min(BONUS_WALLET_MAX, bonus);
+  const spar = Math.max(0, bonus - BONUS_WALLET_MAX);
+  const rpw = roomPeriod(mon), roomDue = key(rpw.end) === sun, roomOk = !!roomDone(kid, mon);
+  const roomPen = roomDue && !roomOk ? ROOM_PENALTY : 0;
+  const base = r2(Math.max(0, earned - (applyPen ? penalty + roomPen : 0)));
+  const total = r2(base + walletBonus);
+  return {roomDue, roomOk, roomPen, days, share, earned:r2(earned), lost:r2(lost), open:r2(open), extras, missingEx, penalty, applyPen, bonus, walletBonus, spar, total, over, payday,
+          possible: r2(Math.max(0, earned + open - (applyPen?penalty+roomPen:0)) + walletBonus)};
+}
+function sparTotal(kid){
+  const weeks = {};
+  for(const k in S.days){
+    const r = S.days[k][kid.id]; if(!r) continue;
+    const m = key(monday(parse(k)));
+    weeks[m] = (weeks[m]||0) + cnt(r.bonus);
+  }
+  let s = 0; for(const m in weeks) s += Math.max(0, weeks[m] - BONUS_WALLET_MAX);
+  return Math.max(0, s + ((S.sparIn||{})[kid.id]||0) - (S.sparOut[kid.id]||0));
+}
+/* Monatsziel: so viele verschiedene Zusatzaufgaben wie Pflichtaufgaben im Monat anfallen (Montage x Pflicht), höchstens alle 6. */
+function monthGoal(kid, d){
+  let mondays = 0; const y = d.getFullYear(), m = d.getMonth();
+  for(let x = new Date(y,m,1); x.getMonth()===m; x = addDays(x,1)) if(x.getDay()===1) mondays++;
+  return Math.min(EXTRA.length, mondays * kid.req);
+}
+/* Zimmer-Großputz: alle 2 Wochen, mit Eltern. Doppelwochen ab Montag, 30.11.2026. */
+const ROOM_PENALTY = 0.5; // € wenn der Großputz in 2 Wochen fehlt
+const ROOM_ANCHOR = new Date(2026,10,30);
+function roomPeriod(d){
+  const diff = Math.round((monday(d) - ROOM_ANCHOR)/86400000);
+  const start = addDays(ROOM_ANCHOR, Math.floor(diff/14)*14);
+  return {start, end:addDays(start,13)};
+}
+function roomDone(kid, d){
+  const {start, end} = roomPeriod(d);
+  for(let x = start; x <= end; x = addDays(x,1)){ const r = rec(kid.id, key(x)); if(r.room) return x; }
+  return null;
+}
+function monthDone(kid, d){
+  const y = d.getFullYear(), m = d.getMonth(), res = {};
+  for(const k in S.days){
+    const dd = parse(k); if(dd.getFullYear()!==y || dd.getMonth()!==m) continue;
+    const r = S.days[k][kid.id]; if(!r) continue;
+    for(const id in r.extra) if(r.extra[id]) (res[id] = res[id] || []).push(dd);
+  }
+  for(const id in res) res[id].sort((a,b)=>a-b);
+  return res;
+}
+
+/* ================= UI-Zustand ================= */
+const ui = {view:'home', kid:null, date:null, week:0, parent:false, unlocked:{}};
+let parentTimer = null;
+function touchParent(){
+  if(!ui.parent) return;
+  clearTimeout(parentTimer);
+  parentTimer = setTimeout(()=>{ ui.parent=false; if(ui.view==='settings') ui.view='home'; render(); toast('Elternmodus beendet'); }, PARENT_TIMEOUT);
+}
+const DEF_IMG = {a:'junge.png', b:'maedchen.png'};
+const kidById = id => S.kids.find(k=>k.id===id);
+const $app = document.getElementById('app');
+function avatar(kid, sm){
+  const src = kid.img || DEF_IMG[kid.id];
+  return `<div class="avatar ${kid.id} ${sm?'sm':''}">${src?`<img class="${kid.img?'':'def'}" src="${src}" alt="">`:kid.emoji}</div>`;
+}
+
+function render(){
+  touchParent();
+  const v = ui.view;
+  let h = '';
+  if(ui.parent) h += `<div class="parentbar">👪 <span>Elternmodus: Haken ändern, Krankheit eintragen</span><button onclick="endParent()">Beenden</button></div>`;
+  if(v==='home') h += viewHome();
+  else if(v==='day') h += viewDay();
+  else if(v==='week') h += viewWeek();
+  else if(v==='settings') h += viewSettings();
+  $app.innerHTML = h;
+  renderNav();
+}
+function renderNav(){
+  const b = (id,i,l) => `<button class="${(ui.view===id||(id==='home'&&ui.view==='day'))?'on':''}" onclick="go('${id}')"><span class="i">${i}</span>${l}</button>`;
+  document.getElementById('nav').innerHTML =
+    b('home','☀️','Heute') + b('week','📅','Woche') + b('settings', ui.parent?'⚙️':'🔒', ui.parent?'Einstellungen':'Eltern');
+}
+function go(v){
+  if(v==='settings' && !ui.parent){ askParent(()=>{ ui.view='settings'; render(); }); return; }
+  if(v==='home') ui.unlocked = {};
+  ui.view = v; if(v==='week') ui.week = 0;
+  render(); scrollTo(0,0);
+}
+
+/* ---------- Startseite ---------- */
+function headerTop(){
+  const n = NOW();
+  return `<header class="top"><div class="logo">Haus<span>helden</span> 🦸</div>
+    <div class="clock"><b>${pad2(n.getHours())}:${pad2(n.getMinutes())}</b>${longDate(n)}</div></header>`;
+}
+function viewHome(){
+  const now = NOW(), today = key(now), mon = monday(now);
+  let h = headerTop() + `<div class="grid2">`;
+  for(const kid of S.kids){
+    const r = rec(kid.id, today), {done, total} = dayDone(kid.id, today);
+    const w = calcWeek(kid, mon);
+    h += `<button class="card kidcard ${kid.id}" onclick="openKid('${kid.id}')">
+      <div class="kidhead">${avatar(kid)}<div><div class="kidname">${esc(kid.name)}</div>
+      <div class="kidsub">${kid.age} Jahre · bis zu ${eur(kid.base)} pro Woche</div></div></div>
+      <div class="stats">
+        <div class="pill">⭐ Heute <b>${r.sick?'🤒':done+'/'+total}</b></div>
+        <div class="pill">➕ Zusatz <b>${Math.min(w.extras,kid.req)}/${kid.req}</b></div>
+        <div class="pill">🧹 <b>${roomDone(kid,now)?'✓':'offen'}</b></div>
+        <div class="pill">👛 <b>${eur(w.total)}</b></div>
+        <div class="pill">🐷 <b>${eur(sparTotal(kid))}</b></div>
+      </div>
+      <div class="bar"><i style="width:${Math.round(100*w.earned/kid.base)}%"></i></div>
+      <span class="go">Meine Aufgaben ➜</span>
+    </button>`;
+  }
+  h += `</div>`;
+  const m = now.getHours()*60+now.getMinutes();
+  h += `<p class="note" style="text-align:center;margin-top:18px">👟 Schuhe, Taschen und Jacken bitte mehrmals am Tag wegräumen und jedes Mal abhaken. ${m<UNLOCK_MIN?'Nach 17:30 Uhr einmal mehr, dann zählt es für heute.':'Jetzt nach 17:30 Uhr zählt es für heute.'}
+     ${now.getDay()===0?'<br>💶 Heute ist Zahltag!':''}</p>`;
+  return h;
+}
+function openKid(id){
+  const kid = kidById(id);
+  const open = () => { ui.kid=id; ui.date=key(NOW()); ui.view='day'; render(); scrollTo(0,0); };
+  if(kid.code && !ui.parent && !ui.unlocked[id]){
+    pinPad({title:`Hallo ${esc(kid.name)}!`, text:'Gib deinen Geheimcode ein.', check:p=>p===kid.code, ok:()=>{ ui.unlocked[id]=true; open(); }});
+  } else open();
+}
+
+/* ---------- Tagesansicht ---------- */
+function minDate(){ return addDays(monday(NOW()), -14); }
+function viewDay(){
+  const kid = kidById(ui.kid), k = ui.date, d = parse(k), r = rec(kid.id, k);
+  const today = key(NOW());
+  const prevOk = addDays(d,-1) >= minDate(), nextOk = key(addDays(d,1)) <= today;
+  const rel = k===today ? 'Heute' : (k===key(addDays(NOW(),-1)) ? 'Gestern' : '');
+  let h = `<div class="dayhead ${kid.id}">
+    <button class="back" onclick="go('home')" aria-label="Zurück">⬅</button>
+    ${avatar(kid,true)}<div class="kidname" style="font-size:24px">${esc(kid.name)}</div>
+    <div class="daynav"><button onclick="shiftDay(-1)" ${prevOk?'':'disabled'} aria-label="Tag zurück">‹</button>
+    <div class="datelabel">${rel||WDL[d.getDay()]}<small>${rel?WDL[d.getDay()]+', ':''}${d.getDate()}. ${MON[d.getMonth()]}</small></div>
+    <button onclick="shiftDay(1)" ${nextOk?'':'disabled'} aria-label="Tag vor">›</button></div></div>`;
+
+  // Tagesaufgaben
+  const wD = windowFor('daily', k);
+  const {done, total} = dayDone(kid.id, k), due = showerDue(kid.id, k);
+  const lockD = !ui.parent && !wD.ok;
+  h += `<section class="block"><div class="blocktitle"><h2>⭐ Tagesaufgaben</h2><span class="hint">${done} von ${total} · heute ${eur(kid.base/7)} verdienen</span></div>`;
+  if(r.sick) h += `<div class="banner sick">🤒 Krank eingetragen. Der Tag zählt trotzdem voll. Gute Besserung!</div>`;
+  else if(!ui.parent && wD.night) h += `<div class="banner night">🌙 ${wD.why}</div>`;
+  else if(!ui.parent && !wD.ok) h += `<div class="banner late">🔒 ${wD.why}</div>`;
+  else if(wD.late && !ui.parent && done<total) h += `<div class="banner late">⏰ Das ist gestern. Du darfst heute noch nachhaken.</div>`;
+  if(done===total && !r.sick) h += `<div class="banner done">🎉 Alle Tagesaufgaben geschafft! Super!</div>`;
+  h += `<div class="tasks">` + DAILY.map(t=> t.id===MULTI ? multiBtn(r, k, lockD) : taskBtn('daily',t,r.daily[t.id],lockD)).join('')
+    + taskBtn('daily', SHOWER, r.daily.sh, lockD, due ? 'alle 2 Tage · heute dran' : 'Gestern geduscht, heute freiwillig') + `</div>`;
+  if(ui.parent) h += `<div class="row" style="margin-top:12px"><button class="btn small" onclick="toggleSick()">${r.sick?'✖ Krank-Eintrag entfernen':'🤒 Als krank eintragen'}</button></div>`;
+  h += `</section>`;
+
+  // Zusatzaufgaben
+  const w = calcWeek(kid, monday(d));
+  const wX = windowFor('extra', k), lockX = !ui.parent && !wX.ok;
+  const md = monthDone(kid, d);
+  h += `<section class="block"><div class="blocktitle"><h2>➕ Zusatzaufgaben</h2>
+    <span class="hint">diese Woche ${w.extras} von ${kid.req} Pflicht ${w.extras>=kid.req?'✅':`· jede fehlende kostet ${eur(EXTRA_PENALTY)}`}</span></div>
+    <div class="monthrow"><span class="note">${(()=>{const n=Object.keys(md).length, goal=monthGoal(kid,d); return n>=goal?`🎉 Im ${MON[d.getMonth()]} schon ${n} verschiedene Aufgaben geschafft. Ziel erreicht!`:`Im ${MON[d.getMonth()]}: ${n} von ${goal} verschiedenen Aufgaben geschafft${goal<EXTRA.length?' (du suchst sie dir aus)':''}`;})()}</span>
+    ${EXTRA.map(t=>`<span class="mchip ${md[t.id]?'ok':''}">${t.e} ${md[t.id]?'✓ '+md[t.id].map(shortDate).join(', '):'noch offen'}</span>`).join('')}</div>
+    <div class="tasks">` + EXTRA.map(t=>taskBtn('extra',t,r.extra[t.id],lockX, md[t.id]&&!r.extra[t.id]?'diesen Monat schon erledigt':'')).join('') + `</div></section>`;
+
+  // Zimmer-Großputz
+  const rp = roomPeriod(d), rd = roomDone(kid, d);
+  h += `<section class="block"><div class="blocktitle"><h2>🧹 Zimmer-Großputz</h2>
+    <span class="hint">alle 2 Wochen, mit Hilfe von Mama oder Papa · ${shortDate(rp.start)} bis ${shortDate(rp.end)} · fehlt er, kostet das ${eur(ROOM_PENALTY)}</span></div>
+    <div class="tasks"><button class="task ${r.room?'done':''} ${!ui.parent&&!r.room&&!windowFor('room',k).ok?'locked':''}" onclick="toggleRoom()">
+      <span class="em">🧹</span><span class="tx">Zimmer komplett aufgeräumt und geputzt
+      <small>${r.room?'Super, an diesem Tag erledigt!':(rd?'In diesen 2 Wochen schon erledigt am '+shortDate(rd)+' ✅':'Noch offen bis Sonntag, '+shortDate(rp.end)+'.')}</small></span>
+      <span class="check">${r.room?'✓':''}</span></button></div></section>`;
+
+  // Bonus
+  const lockB = !ui.parent && !windowFor('bonus',k).ok;
+  h += `<section class="block"><div class="blocktitle"><h2>🏆 Bonusaufgaben</h2>
+    <span class="hint">je 1 € · diese Woche ${w.bonus}× · 1 € pro Woche ins Portemonnaie, mehr in die Spardose 🐷</span></div>
+    <div class="tasks">` + BONUS.map(t=>taskBtn('bonus',t,r.bonus[t.id],lockB,t.s)).join('') + `</div></section>`;
+  return h;
+}
+/* Schuhe/Taschen/Jacken: mehrmals am Tag abhaken, zählt erst mit einem Haken nach 17:30 Uhr (oder am nächsten Tag nachgetragen). */
+const MULTI = 'd1', MULTI_GAP = 5; // Minuten Abstand zwischen zwei Haken
+function multiBtn(r, k, locked){
+  const t = DAILY.find(x=>x.id===MULTI), log = r.d1log || [], on = !!r.daily[MULTI];
+  const isToday = k === key(NOW());
+  let sub = log.length ? `${log.length}× weggeräumt: ${log.join(', ')} Uhr` : 'Mehrmals am Tag wegräumen und jedes Mal antippen';
+  if(!on) sub += isToday ? ' · Nach 17:30 Uhr noch einmal, dann zählt es ⭐' : '';
+  else sub += ' · Nach 17:30 Uhr geschafft ⭐';
+  return `<button class="task ${on?'done':''} ${locked&&!on?'locked':''}" onclick="toggleTask('daily','${MULTI}')">
+    <span class="em">${t.e}</span><span class="tx">${esc(t.t)}<small>${esc(sub)}</small></span>
+    <span class="check" style="${!on&&log.length?'background:var(--gold);border-color:var(--gold);font-size:17px':''}">${on?'✓':(log.length?log.length+'×':(locked?'🔒':''))}</span></button>`;
+}
+function taskBtn(kind, t, on, locked, sub){
+  return `<button class="task ${on?'done':''} ${locked&&!on?'locked':''}" onclick="toggleTask('${kind}','${t.id}')">
+    <span class="em">${t.e}</span><span class="tx">${esc(t.t)}${sub?`<small>${esc(sub)}</small>`:''}</span>
+    <span class="check">${on?'✓':(locked?'🔒':'')}</span></button>`;
+}
+function shiftDay(n){
+  const d = addDays(parse(ui.date), n);
+  if(d < minDate() || key(d) > key(NOW())) return;
+  ui.date = key(d); render();
+}
+function toggleTask(kind, id){
+  const kid = kidById(ui.kid), k = ui.date;
+  const cur = !!rec(kid.id,k)[kind][id];
+  if(ui.parent){
+    const r = rec(kid.id,k,true);
+    if(cur){ delete r[kind][id]; if(kind==='daily' && id===MULTI) delete r.d1log; } else r[kind][id] = true;
+    save(); render(); return;
+  }
+  const w = windowFor(kind,k);
+  if(kind==='daily' && id===MULTI){
+    if(!w.ok){ toast(w.why); return; }
+    const r = rec(kid.id,k,true), log = r.d1log = r.d1log || [], n = NOW();
+    const hm = `${pad2(n.getHours())}:${pad2(n.getMinutes())}`, mins = n.getHours()*60+n.getMinutes();
+    if(!w.late && log.length){ const [lh,lm] = log[log.length-1].split(':').map(Number); if(mins - (lh*60+lm) < MULTI_GAP && mins >= lh*60+lm){ toast('Schon abgehakt! Beim nächsten Wegräumen wieder antippen.'); return; } }
+    log.push(w.late ? 'nachgetragen' : hm);
+    const was = !!r.daily[MULTI];
+    if(w.late || mins >= UNLOCK_MIN) r.daily[MULTI] = true;
+    save();
+    if(r.daily[MULTI] && !was && (()=>{const x=dayDone(kid.id,k);return x.done===x.total;})()) celebrate(['⭐','🎉','✨','💛','🌟']);
+    else toast(r.daily[MULTI] ? `👟 Super, ${log.length}× weggeräumt!` : `👟 Danke! Nach 17:30 Uhr bitte noch einmal.`);
+    render(); return;
+  }
+  if(cur){ toast('Nur Eltern können einen Haken zurücknehmen. 👪'); return; }
+  if(!w.ok){ toast(w.why); return; }
+  const r = rec(kid.id,k,true); r[kind][id] = true; save();
+  if(kind==='daily' && (()=>{const x=dayDone(kid.id,k);return x.done===x.total;})()) celebrate(['⭐','🎉','✨','💛','🌟']);
+  else if(kind==='bonus'){ celebrate(['💶','🪙','🏆']); const w2 = calcWeek(kid, monday(parse(k))); toast(w2.bonus>BONUS_WALLET_MAX?'🐷 +1 € in die Spardose!':'👛 +1 € Bonus fürs Portemonnaie!'); }
+  else if(kind==='extra') toast('💪 Zusatzaufgabe geschafft!');
+  render();
+}
+function toggleRoom(){
+  const cur = !!rec(ui.kid, ui.date).room;
+  if(!ui.parent){
+    if(cur){ toast('Nur Eltern können einen Haken zurücknehmen. 👪'); return; }
+    const w = windowFor('room', ui.date); if(!w.ok){ toast(w.why); return; }
+  }
+  const r = rec(ui.kid, ui.date, true); r.room = !r.room; if(!r.room) delete r.room; save();
+  if(r.room) celebrate(['🧹','✨','🌟']);
+  render();
+}
+function toggleSick(){
+  if(!ui.parent) return;
+  const r = rec(ui.kid, ui.date, true); r.sick = !r.sick; save(); render();
+}
+
+/* ---------- Wochenansicht ---------- */
+function viewWeek(){
+  const mon = addDays(monday(NOW()), -7*ui.week), sun = addDays(mon,6);
+  const labels = ['Diese Woche','Letzte Woche','Vorletzte Woche'];
+  let h = headerTop() + `<div class="seg">${labels.map((l,i)=>`<button class="${ui.week===i?'on':''}" onclick="ui.week=${i};render()">${l}</button>`).join('')}</div>
+    <p class="note" style="margin:-4px 4px 12px">${shortDate(mon)} bis ${shortDate(sun)} · Zahltag ist Sonntag</p><div class="grid2">`;
+  const today = key(NOW());
+  for(const kid of S.kids){
+    const w = calcWeek(kid, mon);
+    const cur = ui.week===0;
+    h += `<div class="card weekkid ${kid.id}">
+      <div class="kidhead">${avatar(kid,true)}<div class="kidname" style="font-size:24px">${esc(kid.name)}</div></div>
+      <div class="money"><div class="big">${eur(w.total)}<br><small>${cur&&!w.payday?'aktueller Stand im Portemonnaie':(w.payday?'💶 heute auszahlen':'ausgezahlt')}</small></div>
+      ${cur&&!w.payday&&w.possible>w.total?`<div class="pill">🎯 möglich: <b>${eur(w.possible)}</b></div>`:''}</div>
+      <div class="wgrid">${w.days.map(dd=>{
+        const full = dd.sick || dd.done===dd.total;
+        const cls = dd.state==='future'?'future':(full?'full':(dd.state==='closed'?'miss':''));
+        const st = dd.state==='future'?'·':(dd.sick?'🤒':(full?'⭐':(dd.state==='closed'?dd.done+'/'+dd.total:(dd.done?dd.done+'/'+dd.total:'⏳'))));
+        return `<button class="wday ${cls} ${dd.k===today?'today':''}" onclick="openDay('${kid.id}','${dd.k}')">
+          <b>${WD[dd.d.getDay()]}</b><span class="st">${st}</span>
+          <span class="sub">${'➕'.repeat(Math.min(dd.ex,3))}${'🏆'.repeat(Math.min(dd.bo,3))}</span></button>`;
+      }).join('')}</div>
+      <div class="lines">
+        <div class="line"><span>⭐ Tagesaufgaben (${eur(kid.base)} ÷ 7 Tage)</span><b>${eur(w.earned)}</b></div>
+        ${w.lost>0?`<div class="line neg"><span>Abgezogen für fehlende Tagesaufgaben</span><b>−${eur(w.lost)}</b></div>`:''}
+        <div class="line ${w.missingEx&&w.applyPen?'neg':''}"><span>➕ Zusatzaufgaben ${Math.min(w.extras,kid.req)}/${kid.req}${w.missingEx&&!w.applyPen?` <span class="mut">(bis Sonntag, sonst −${eur(w.penalty)})</span>`:''}</span>
+          <b>${w.missingEx?(w.applyPen?'−'+eur(w.penalty):'noch '+w.missingEx):'✓'}</b></div>
+        ${(()=>{const rp=roomPeriod(mon), rd=roomDone(kid,mon); return `<div class="line"><span>🧹 Zimmer-Großputz <span class="mut">(${shortDate(rp.start)} bis ${shortDate(rp.end)})</span></span><b class="${w.roomPen&&w.applyPen?'neg':''}">${rd?'✓ '+shortDate(rd):(w.roomPen?(w.applyPen?'−'+eur(w.roomPen):'offen, sonst −'+eur(ROOM_PENALTY)):'offen')}</b></div>`;})()}
+        <div class="line posi"><span>🏆 Bonus fürs Portemonnaie</span><b>+${eur(w.walletBonus)}</b></div>
+        ${w.spar?`<div class="line posi"><span>🐷 In die Spardose</span><b>+${eur(w.spar)}</b></div>`:''}
+      </div>
+      <div class="pill" style="align-self:flex-start">🐷 Spardose gesamt: <b>${eur(sparTotal(kid))}</b></div>
+    </div>`;
+  }
+  h += `</div><p class="note" style="margin:16px 4px">So wird gerechnet: Jeder Tag ist ein Siebtel des Wochengelds wert, jede Tagesaufgabe ein gleich großer Teil davon: ein Sechstel, oder ein Siebtel an Tagen, an denen Duschen dran ist.
+    Krank-Tage zählen voll. Fehlt eine Pflicht-Zusatzaufgabe, kostet das ${eur(EXTRA_PENALTY)}. Bonusaufgaben bringen je 1 €: höchstens ${eur(BONUS_WALLET_MAX)} pro Woche ins Portemonnaie, der Rest geht in die Spardose. Fehlt der Zimmer-Großputz in einem 2-Wochen-Zeitraum, werden in dessen zweiter Woche ${eur(ROOM_PENALTY)} abgezogen.</p>`;
+  return h;
+}
+function openDay(id, k){
+  const kid = kidById(id);
+  const open = () => { ui.kid=id; ui.date=k; ui.view='day'; render(); scrollTo(0,0); };
+  if(kid.code && !ui.parent && !ui.unlocked[id]) pinPad({title:`Hallo ${esc(kid.name)}!`, text:'Gib deinen Geheimcode ein.', check:p=>p===kid.code, ok:()=>{ui.unlocked[id]=true;open();}});
+  else open();
+}
+
+/* ---------- Eltern ---------- */
+function askParent(then){
+  if(!S.pin){
+    pinPad({title:'Eltern-PIN festlegen', text:'Wählen Sie eine 4-stellige PIN.', ok:p1=>{
+      pinPad({title:'PIN wiederholen', text:'Bitte noch einmal eingeben.', check:p=>p===p1, ok:()=>{ S.pin=p1; save(); ui.parent=true; toast('PIN gespeichert 👍'); then(); }});
+    }});
+    return;
+  }
+  pinPad({title:'Eltern-PIN', text:'Nur für Eltern 🙂', check:p=>p===S.pin, ok:()=>{ ui.parent=true; then(); }});
+}
+function endParent(){ ui.parent=false; clearTimeout(parentTimer); if(ui.view==='settings') ui.view='home'; render(); }
+function viewSettings(){
+  let h = `<header class="top"><div class="logo">⚙️ Einstellungen</div></header><div class="grid2">`;
+  for(const kid of S.kids){
+    h += `<div class="card ${kid.id}"><div class="kidhead">${avatar(kid)}<div>
+      <div class="kidname" style="font-size:22px">${kid.age} Jahre · ${eur(kid.base)}/Woche</div>
+      <div class="kidsub">${kid.req} Pflicht-Zusatzaufgabe${kid.req>1?'n':''} pro Woche</div></div></div>
+      <div class="field"><label>Name</label><input type="text" value="${esc(kid.name)}" maxlength="20" onchange="setKid('${kid.id}','name',this.value)"></div>
+      <div class="row"><label class="btn small">📷 Bild wählen<input type="file" accept="image/*" hidden onchange="setImg('${kid.id}',this)"></label>
+        ${kid.img?`<button class="btn small" onclick="setKid('${kid.id}','img',null)">Originalbild wiederherstellen</button>`:''}</div>
+      <div class="field"><label>Geheimcode fürs Kind (optional, 4 Ziffern). Dann kann nur dieses Kind seine Seite öffnen.</label>
+        <input type="tel" inputmode="numeric" maxlength="4" value="${esc(kid.code)}" placeholder="kein Code" onchange="setCode('${kid.id}',this)"></div>
+      <div class="row"><span class="pill">🐷 Spardose: <b>${eur(sparTotal(kid))}</b></span>
+        ${sparTotal(kid)>0?`<button class="btn small" onclick="emptySpar('${kid.id}')">Spardose ausgezahlt</button>`:''}</div>
+    </div>`;
+  }
+  h += `<div class="card"><h3 style="margin-top:0">🔐 Eltern-PIN</h3><p class="note">Der Elternmodus endet automatisch nach 5 Minuten ohne Eingabe.</p>
+      <button class="btn" onclick="changePin()">PIN ändern</button></div>
+    <div class="card"><h3 style="margin-top:0">💾 Sicherung</h3><p class="note">Alle Haken liegen nur auf diesem Tablet. Wer die Browserdaten löscht, löscht auch die Haken. Eine Sicherung schützt davor.</p>
+      <div class="row"><button class="btn" onclick="exportData()">Sicherung herunterladen</button>
+      <label class="btn">Sicherung laden<input type="file" accept=".json,application/json" hidden onchange="importData(this)"></label></div></div>
+    <div class="card"><h3 style="margin-top:0">📋 Tipps</h3><p class="note">In der Tagesansicht können Sie jeden Haken antippen, um ihn zu setzen oder zurückzunehmen, und Krankheitstage eintragen.
+      Über die Pfeile kommen Sie bis zu zwei Wochen zurück. In der Wochenansicht öffnet ein Tipp auf einen Tag diesen Tag.</p></div>
+  </div>`;
+  return h;
+}
+function setKid(id, f, v){ const k = kidById(id); k[f] = typeof v==='string'? v.trim()||k[f] : v; save(); render(); }
+function setCode(id, el){
+  const v = el.value.trim();
+  if(v && !/^\d{4}$/.test(v)){ toast('Bitte genau 4 Ziffern oder leer lassen.'); el.value = kidById(id).code; return; }
+  kidById(id).code = v; save(); toast(v?'Geheimcode gespeichert':'Geheimcode entfernt');
+}
+function setImg(id, input){
+  const f = input.files && input.files[0]; if(!f) return;
+  const fr = new FileReader();
+  fr.onload = () => { const img = new Image(); img.onload = () => {
+    const s = 320, c = document.createElement('canvas'); c.width = c.height = s;
+    const m = Math.min(img.width, img.height), ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0,0,s,s);
+    ctx.drawImage(img, (img.width-m)/2, (img.height-m)/2, m, m, 0, 0, s, s);
+    kidById(id).img = c.toDataURL('image/jpeg', .85); save(); render(); toast('Bild gespeichert');
+  }; img.src = fr.result; };
+  fr.readAsDataURL(f);
+}
+function emptySpar(id){
+  const kid = kidById(id), amt = sparTotal(kid);
+  confirmBox(`Spardose von ${esc(kid.name)} ausgezahlt?`, `${eur(amt)} werden auf 0 gesetzt.`, ()=>{ S.sparOut[id] = (S.sparOut[id]||0) + amt; save(); render(); });
+}
+function changePin(){
+  pinPad({title:'Neue PIN', text:'4 Ziffern', ok:p1=>pinPad({title:'Neue PIN wiederholen', text:'', check:p=>p===p1, ok:()=>{ S.pin=p1; save(); toast('PIN geändert'); }})});
+}
+async function exportData(){
+  const name = `haushelden-sicherung-${key(NOW())}.json`;
+  if(window.claude && window.claude.use){
+    try{ const dl = await window.claude.use('downloads'); if(dl){ await dl.save({filename:name, data:new Blob([JSON.stringify(S)], {type:'application/json'})}); return; } }catch(e){ return; }
+  }
+  const blob = new Blob([JSON.stringify(S)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+function importData(input){
+  const f = input.files && input.files[0]; if(!f) return;
+  f.text().then(t => { const d = JSON.parse(t); if(!d.kids || !d.days) throw 0;
+    confirmBox('Sicherung laden?', 'Die aktuellen Daten auf diesem Tablet werden ersetzt.', ()=>{ S = d; save(); render(); toast('Sicherung geladen'); });
+  }).catch(()=>toast('Diese Datei ist keine Haushelden-Sicherung.'));
+}
+
+/* ---------- Dialoge ---------- */
+function closeModal(){ const m = document.querySelector('.modalbg'); if(m) m.remove(); }
+function pinPad({title, text, check, ok}){
+  closeModal();
+  let val = '';
+  const bg = document.createElement('div'); bg.className = 'modalbg';
+  bg.innerHTML = `<div class="modal"><h3>${title}</h3><p>${text||''}</p><div class="dots">${'<i></i>'.repeat(4)}</div>
+    <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')}<button data-n="x">✖</button><button data-n="0">0</button><button data-n="del">⌫</button></div></div>`;
+  document.body.appendChild(bg);
+  const dots = bg.querySelectorAll('.dots i'), box = bg.querySelector('.modal');
+  const paint = () => dots.forEach((d,i)=>d.classList.toggle('f', i<val.length));
+  bg.addEventListener('click', e => {
+    if(e.target === bg){ closeModal(); return; }
+    const n = e.target.dataset && e.target.dataset.n; if(!n) return;
+    if(n==='x'){ closeModal(); return; }
+    if(n==='del'){ val = val.slice(0,-1); paint(); return; }
+    if(val.length < 4){ val += n; paint(); }
+    if(val.length === 4){
+      const v = val;
+      setTimeout(()=>{
+        if(check && !check(v)){ val=''; paint(); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); return; }
+        closeModal(); ok(v);
+      }, 120);
+    }
+  });
+}
+function confirmBox(title, text, ok){
+  closeModal();
+  const bg = document.createElement('div'); bg.className = 'modalbg';
+  bg.innerHTML = `<div class="modal"><h3>${title}</h3><p>${text}</p><div class="row" style="justify-content:center">
+    <button class="btn" data-a="no">Abbrechen</button><button class="btn primary" data-a="yes">Ja</button></div></div>`;
+  document.body.appendChild(bg);
+  bg.addEventListener('click', e => { const a = e.target.dataset && e.target.dataset.a; if(e.target===bg||a==='no') closeModal(); if(a==='yes'){ closeModal(); ok(); } });
+}
+let toastT;
+function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), 2600); }
+function celebrate(set){
+  for(let i=0;i<28;i++){
+    const s = document.createElement('span'); s.className='confetti';
+    s.textContent = set[i%set.length]; s.style.left = Math.random()*100+'vw';
+    s.style.animationDuration = (1.6+Math.random()*1.4)+'s'; s.style.animationDelay = (Math.random()*.4)+'s';
+    document.body.appendChild(s); setTimeout(()=>s.remove(), 3600);
+  }
+}
+
+/* ---------- Start ---------- */
+document.addEventListener('pointerdown', touchParent);
+setInterval(()=>{ if(!document.querySelector('.modalbg') && !document.activeElement.matches('input')) render(); }, 60000);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && !document.querySelector('.modalbg')) render(); });
+render();
+remoteInit();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
