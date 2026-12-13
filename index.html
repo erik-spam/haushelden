@@ -26,7 +26,7 @@ html,body{margin:0;padding:0}
 body{
   font-family:"Fredoka","Trebuchet MS",system-ui,sans-serif; color:var(--ink);
   background:var(--bg) radial-gradient(circle at 10% 0%, #fff 0, transparent 40%) fixed;
-  min-height:100vh; font-size:18px; padding-bottom:96px;
+  min-height:100vh; font-size:18px;
 }
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .wrap{max-width:980px;margin:0 auto;padding:16px}
@@ -93,7 +93,8 @@ section.block{margin:16px 0}
 .btn.danger{background:var(--badbg);color:var(--bad)}
 .btn.small{padding:8px 12px;font-size:16px}
 
-nav.bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -4px 20px rgba(58,46,79,.1);display:flex;justify-content:center;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav.bottom{position:static;max-width:948px;margin:calc(8px + env(safe-area-inset-top)) auto 0;background:#fff;border-radius:20px;box-shadow:var(--shadow);display:flex;justify-content:center;gap:6px;padding:8px}
+@media (max-width:980px){nav.bottom{margin-left:16px;margin-right:16px}}
 nav.bottom button{flex:1;max-width:220px;border-radius:16px;padding:8px 6px;font-size:15px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav.bottom button .i{font-size:26px}
 nav.bottom button.on{background:var(--bg);color:var(--ink)}
@@ -139,7 +140,7 @@ nav.bottom button.on{background:var(--bg);color:var(--ink)}
 .shake{animation:shake .35s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 
-.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#3a2e4f;color:#fff;padding:12px 18px;border-radius:16px;font-size:17px;z-index:30;max-width:90vw;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#3a2e4f;color:#fff;padding:12px 18px;border-radius:16px;font-size:17px;z-index:30;max-width:90vw;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.show{opacity:1}
 .confetti{position:fixed;top:-40px;font-size:30px;z-index:40;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
@@ -153,8 +154,8 @@ nav.bottom button.on{background:var(--bg);color:var(--ink)}
 </style>
 </head>
 <body>
-<div class="wrap" id="app"></div>
 <nav class="bottom" id="nav"></nav>
+<div class="wrap" id="app"></div>
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
@@ -178,8 +179,14 @@ const EXTRA = [
   {id:'x3', e:'🗑️', t:'Alle Mülleimer geleert'},
   {id:'x4', e:'🛁', t:'Kinderbad geputzt'},
   {id:'x5', e:'👕', t:'Eine Waschmaschine Wäsche gefaltet'},
-  {id:'x6', e:'🥾', t:'Schuhe geputzt'}
+  {id:'x6', e:'🥾', t:'Schuhe geputzt'},
+  {id:'x7', e:'🛋️', t:'Wohnzimmer aufgeräumt'},
+  {id:'x8', e:'🧽', t:'Tisch abgewischt', times:3}
 ];
+/* Aufgaben mit times: zählen erst als eine erledigte Zusatzaufgabe, wenn sie so oft in derselben Woche (Mo bis So) abgehakt wurden. */
+const TIMES = EXTRA.filter(t=>t.times);
+function cntPlain(o){ let n=0; for(const id in o) if(o[id] && !TIMES.some(t=>t.id===id)) n++; return n; }
+function timesInWeek(kidId, mon, id){ let n=0; for(let i=0;i<7;i++) if(rec(kidId, key(addDays(mon,i))).extra[id]) n++; return n; }
 const BONUS = [
   {id:'b1', e:'🪜', t:'Treppen gesaugt (kleiner Sauger) und gewischt'},
   {id:'b2', e:'🚗', t:'Auto gesaugt und geputzt'},
@@ -187,6 +194,7 @@ const BONUS = [
   {id:'b4', e:'👔', t:'Bei der Bügelwäsche geholfen'},
   {id:'b5', e:'🍳', t:'Ein Essen geplant und gekocht', s:'nicht nur pure Nudeln oder Ei'}
 ];
+const APP_VERSION = '2026-12-13';
 const EXTRA_PENALTY = 0.5;   // € pro fehlender Pflicht-Zusatzaufgabe
 const BONUS_WALLET_MAX = 1;  // € Bonus pro Woche ins Portemonnaie
 const UNLOCK_MIN = 17*60+30; // Tagesaufgaben ab 17:30
@@ -333,9 +341,10 @@ function calcWeek(kid, mon){
     const got = r.sick ? share : share*done/total;
     earned += got;
     if(state === 'closed') lost += share - got; else open += share - got;
-    extras += cnt(r.extra); bonus += cnt(r.bonus);
+    extras += cntPlain(r.extra); bonus += cnt(r.bonus);
     days.push({d, k, done, total, sick:!!r.sick, state, got, ex:cnt(r.extra), bo:cnt(r.bonus)});
   }
+  for(const t of TIMES) if(timesInWeek(kid.id, mon, t.id) >= t.times) extras++;
   const sun = key(addDays(mon,6));
   const over = today > sun, payday = today === sun;
   const missingEx = Math.max(0, kid.req - extras);
@@ -360,7 +369,7 @@ function sparTotal(kid){
   let s = 0; for(const m in weeks) s += Math.max(0, weeks[m] - BONUS_WALLET_MAX);
   return Math.max(0, s + ((S.sparIn||{})[kid.id]||0) - (S.sparOut[kid.id]||0));
 }
-/* Monatsziel: so viele verschiedene Zusatzaufgaben wie Pflichtaufgaben im Monat anfallen (Montage x Pflicht), höchstens alle 6. */
+/* Monatsziel: so viele verschiedene Zusatzaufgaben wie Pflichtaufgaben im Monat anfallen (Montage x Pflicht), höchstens alle. */
 function monthGoal(kid, d){
   let mondays = 0; const y = d.getFullYear(), m = d.getMonth();
   for(let x = new Date(y,m,1); x.getMonth()===m; x = addDays(x,1)) if(x.getDay()===1) mondays++;
@@ -384,7 +393,11 @@ function monthDone(kid, d){
   for(const k in S.days){
     const dd = parse(k); if(dd.getFullYear()!==y || dd.getMonth()!==m) continue;
     const r = S.days[k][kid.id]; if(!r) continue;
-    for(const id in r.extra) if(r.extra[id]) (res[id] = res[id] || []).push(dd);
+    for(const id in r.extra) if(r.extra[id] && !TIMES.some(t=>t.id===id)) (res[id] = res[id] || []).push(dd);
+  }
+  // Mehrfach-Aufgaben: zählen für den Monat am Tag, an dem sie in einer Woche zum n-ten Mal abgehakt wurden.
+  for(const t of TIMES) for(let mon = monday(new Date(y,m,1)); mon <= new Date(y,m+1,0); mon = addDays(mon,7)){
+    let n=0; for(let i=0;i<7;i++){ const dd = addDays(mon,i); if(rec(kid.id, key(dd)).extra[t.id] && ++n===t.times && dd.getMonth()===m) (res[t.id] = res[t.id] || []).push(dd); }
   }
   for(const id in res) res[id].sort((a,b)=>a-b);
   return res;
@@ -507,7 +520,7 @@ function viewDay(){
     <span class="hint">diese Woche ${w.extras} von ${kid.req} Pflicht ${w.extras>=kid.req?'✅':`· jede fehlende kostet ${eur(EXTRA_PENALTY)}`}</span></div>
     <div class="monthrow"><span class="note">${(()=>{const n=Object.keys(md).length, goal=monthGoal(kid,d); return n>=goal?`🎉 Im ${MON[d.getMonth()]} schon ${n} verschiedene Aufgaben geschafft. Ziel erreicht!`:`Im ${MON[d.getMonth()]}: ${n} von ${goal} verschiedenen Aufgaben geschafft${goal<EXTRA.length?' (du suchst sie dir aus)':''}`;})()}</span>
     ${EXTRA.map(t=>`<span class="mchip ${md[t.id]?'ok':''}">${t.e} ${md[t.id]?'✓ '+md[t.id].map(shortDate).join(', '):'noch offen'}</span>`).join('')}</div>
-    <div class="tasks">` + EXTRA.map(t=>taskBtn('extra',t,r.extra[t.id],lockX, md[t.id]&&!r.extra[t.id]?'diesen Monat schon erledigt':'')).join('') + `</div></section>`;
+    <div class="tasks">` + EXTRA.map(t=>taskBtn('extra',t,r.extra[t.id],lockX, t.times ? (()=>{const n=timesInWeek(kid.id, monday(d), t.id); return n>=t.times ? `diese Woche ${n}× · zählt als erledigt ✅` : `diese Woche ${n} von ${t.times}× · zählt ab ${t.times}× pro Woche`;})() : (md[t.id]&&!r.extra[t.id]?'diesen Monat schon erledigt':''))).join('') + `</div></section>`;
 
   // Zimmer-Großputz
   const rp = roomPeriod(d), rd = roomDone(kid, d);
@@ -574,7 +587,7 @@ function toggleTask(kind, id){
   const r = rec(kid.id,k,true); r[kind][id] = true; save();
   if(kind==='daily' && (()=>{const x=dayDone(kid.id,k);return x.done===x.total;})()) celebrate(['⭐','🎉','✨','💛','🌟']);
   else if(kind==='bonus'){ celebrate(['💶','🪙','🏆']); const w2 = calcWeek(kid, monday(parse(k))); toast(w2.bonus>BONUS_WALLET_MAX?'🐷 +1 € in die Spardose!':'👛 +1 € Bonus fürs Portemonnaie!'); }
-  else if(kind==='extra') toast('💪 Zusatzaufgabe geschafft!');
+  else if(kind==='extra'){ const t = EXTRA.find(x=>x.id===id); if(t && t.times){ const n = timesInWeek(kid.id, monday(parse(k)), id); toast(n>=t.times ? `💪 ${n}× diese Woche: Zusatzaufgabe geschafft!` : `🧽 ${n} von ${t.times}× diese Woche`); } else toast('💪 Zusatzaufgabe geschafft!'); }
   render();
 }
 function toggleRoom(){
@@ -669,7 +682,8 @@ function viewSettings(){
       <div class="row"><button class="btn" onclick="exportData()">Sicherung herunterladen</button>
       <label class="btn">Sicherung laden<input type="file" accept=".json,application/json" hidden onchange="importData(this)"></label></div></div>
     <div class="card"><h3 style="margin-top:0">📋 Tipps</h3><p class="note">In der Tagesansicht können Sie jeden Haken antippen, um ihn zu setzen oder zurückzunehmen, und Krankheitstage eintragen.
-      Über die Pfeile kommen Sie bis zu zwei Wochen zurück. In der Wochenansicht öffnet ein Tipp auf einen Tag diesen Tag.</p></div>
+      Über die Pfeile kommen Sie bis zu zwei Wochen zurück. In der Wochenansicht öffnet ein Tipp auf einen Tag diesen Tag.</p>
+      <p class="note">App-Version: ${APP_VERSION}</p></div>
   </div>`;
   return h;
 }
@@ -765,7 +779,7 @@ setInterval(()=>{ if(!document.querySelector('.modalbg') && !document.activeElem
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && !document.querySelector('.modalbg')) render(); });
 render();
 remoteInit();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 </script>
 </body>
 </html>
