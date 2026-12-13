@@ -194,8 +194,9 @@ const BONUS = [
   {id:'b4', e:'👔', t:'Bei der Bügelwäsche geholfen'},
   {id:'b5', e:'🍳', t:'Ein Essen geplant und gekocht', s:'nicht nur pure Nudeln oder Ei'}
 ];
-const APP_VERSION = '2026-12-13b';
-const EXTRA_PENALTY = 0.5;   // € pro fehlender Pflicht-Zusatzaufgabe
+const APP_VERSION = '2026-12-13c';
+const EXTRA_PENALTY = 0.5;
+const EXTRA_REWARD = 0.25;  // € pro Zusatzaufgabe über die Pflicht hinaus, ins Portemonnaie   // € pro fehlender Pflicht-Zusatzaufgabe
 const BONUS_WALLET_MAX = 1;  // € Bonus pro Woche ins Portemonnaie
 const UNLOCK_MIN = 17*60+30; // Tagesaufgaben ab 17:30
 const PARENT_TIMEOUT = 5*60*1000;
@@ -355,9 +356,10 @@ function calcWeek(kid, mon){
   const rpw = roomPeriod(mon), roomDue = key(rpw.end) === sun, roomOk = !!roomDone(kid, mon);
   const roomPen = roomDue && !roomOk ? ROOM_PENALTY : 0;
   const base = r2(Math.max(0, earned - (applyPen ? penalty + roomPen : 0)));
-  const total = r2(base + walletBonus);
-  return {roomDue, roomOk, roomPen, days, share, earned:r2(earned), lost:r2(lost), open:r2(open), extras, missingEx, penalty, applyPen, bonus, walletBonus, spar, total, over, payday,
-          possible: r2(Math.max(0, earned + open - (applyPen?penalty+roomPen:0)) + walletBonus)};
+  const moreEx = Math.max(0, extras - kid.req), extraPay = r2(moreEx * EXTRA_REWARD);
+  const total = r2(base + walletBonus + extraPay);
+  return {roomDue, roomOk, roomPen, days, share, earned:r2(earned), lost:r2(lost), open:r2(open), extras, missingEx, penalty, applyPen, moreEx, extraPay, bonus, walletBonus, spar, total, over, payday,
+          possible: r2(Math.max(0, earned + open - (applyPen?penalty+roomPen:0)) + walletBonus + extraPay)};
 }
 function sparTotal(kid){
   const weeks = {};
@@ -518,7 +520,7 @@ function viewDay(){
   const wX = windowFor('extra', k), lockX = !ui.parent && !wX.ok;
   const md = monthDone(kid, d);
   h += `<section class="block"><div class="blocktitle"><h2>➕ Zusatzaufgaben</h2>
-    <span class="hint">diese Woche ${w.extras} von ${kid.req} Pflicht ${w.extras>=kid.req?'✅':`· jede fehlende kostet ${eur(EXTRA_PENALTY)}`}</span></div>
+    <span class="hint">diese Woche ${w.extras} von ${kid.req} Pflicht ${w.extras>=kid.req?'✅':`· jede fehlende kostet ${eur(EXTRA_PENALTY)}`} · jede weitere bringt +${eur(EXTRA_REWARD)}${w.extraPay?` (schon +${eur(w.extraPay)})`:''}</span></div>
     <div class="monthrow"><span class="note">${(()=>{const n=Object.keys(md).length, goal=monthGoal(kid,d); return n>=goal?`🎉 Im ${MON[d.getMonth()]} schon ${n} verschiedene Aufgaben geschafft. Ziel erreicht!`:`Im ${MON[d.getMonth()]}: ${n} von ${goal} verschiedenen Aufgaben geschafft${goal<EXTRA.length?' (du suchst sie dir aus)':''}`;})()}</span>
     ${EXTRA.map(t=>`<span class="mchip ${md[t.id]?'ok':''}">${t.e} ${md[t.id]?'✓ '+md[t.id].map(shortDate).join(', '):'noch offen'}</span>`).join('')}</div>
     <div class="tasks">` + EXTRA.map(t=>taskBtn('extra',t,r.extra[t.id],lockX, t.times ? (()=>{const n=timesInWeek(kid.id, monday(d), t.id); return n>=t.times ? `diese Woche ${n}× · zählt als erledigt ✅` : `diese Woche ${n} von ${t.times}× · zählt ab ${t.times}× pro Woche`;})() : (md[t.id]&&!r.extra[t.id]?'diesen Monat schon erledigt':''))).join('') + `</div></section>`;
@@ -588,7 +590,7 @@ function toggleTask(kind, id){
   const r = rec(kid.id,k,true); r[kind][id] = true; save();
   if(kind==='daily' && (()=>{const x=dayDone(kid.id,k);return x.done===x.total;})()) celebrate(['⭐','🎉','✨','💛','🌟']);
   else if(kind==='bonus'){ celebrate(['💶','🪙','🏆']); const w2 = calcWeek(kid, monday(parse(k))); toast(w2.bonus>BONUS_WALLET_MAX?'🐷 +1 € in die Spardose!':'👛 +1 € Bonus fürs Portemonnaie!'); }
-  else if(kind==='extra'){ const t = EXTRA.find(x=>x.id===id); if(t && t.times){ const n = timesInWeek(kid.id, monday(parse(k)), id); toast(n>=t.times ? `💪 ${n}× diese Woche: Zusatzaufgabe geschafft!` : `🧽 ${n} von ${t.times}× diese Woche`); } else toast('💪 Zusatzaufgabe geschafft!'); }
+  else if(kind==='extra'){ const t = EXTRA.find(x=>x.id===id); if(t && t.times){ const n = timesInWeek(kid.id, monday(parse(k)), id); toast(n>=t.times ? `💪 ${n}× diese Woche: Zusatzaufgabe geschafft!` : `🧽 ${n} von ${t.times}× diese Woche`); } else { const w2 = calcWeek(kid, monday(parse(k))); toast(w2.moreEx ? `💪 Extra geschafft! +${eur(EXTRA_REWARD)} fürs Portemonnaie` : '💪 Zusatzaufgabe geschafft!'); } }
   render();
 }
 function toggleRoom(){
@@ -634,6 +636,7 @@ function viewWeek(){
         <div class="line ${w.missingEx&&w.applyPen?'neg':''}"><span>➕ Zusatzaufgaben ${Math.min(w.extras,kid.req)}/${kid.req}${w.missingEx&&!w.applyPen?` <span class="mut">(bis Sonntag, sonst −${eur(w.penalty)})</span>`:''}</span>
           <b>${w.missingEx?(w.applyPen?'−'+eur(w.penalty):'noch '+w.missingEx):'✓'}</b></div>
         ${(()=>{const rp=roomPeriod(mon), rd=roomDone(kid,mon); return `<div class="line"><span>🧹 Zimmer-Großputz <span class="mut">(${shortDate(rp.start)} bis ${shortDate(rp.end)})</span></span><b class="${w.roomPen&&w.applyPen?'neg':''}">${rd?'✓ '+shortDate(rd):(w.roomPen?(w.applyPen?'−'+eur(w.roomPen):'offen, sonst −'+eur(ROOM_PENALTY)):'offen')}</b></div>`;})()}
+        ${w.extraPay?`<div class="line posi"><span>➕ ${w.moreEx} Zusatzaufgabe${w.moreEx>1?'n':''} mehr als gefordert (je ${eur(EXTRA_REWARD)})</span><b>+${eur(w.extraPay)}</b></div>`:''}
         <div class="line posi"><span>🏆 Bonus fürs Portemonnaie</span><b>+${eur(w.walletBonus)}</b></div>
         ${w.spar?`<div class="line posi"><span>🐷 In die Spardose</span><b>+${eur(w.spar)}</b></div>`:''}
       </div>
@@ -641,7 +644,7 @@ function viewWeek(){
     </div>`;
   }
   h += `</div><p class="note" style="margin:16px 4px">So wird gerechnet: Jeder Tag ist ein Siebtel des Wochengelds wert, jede Tagesaufgabe ein gleich großer Teil davon: ein Sechstel, oder ein Siebtel an Tagen, an denen Duschen dran ist.
-    Krank-Tage zählen voll. Fehlt eine Pflicht-Zusatzaufgabe, kostet das ${eur(EXTRA_PENALTY)}. Bonusaufgaben bringen je 1 €: höchstens ${eur(BONUS_WALLET_MAX)} pro Woche ins Portemonnaie, der Rest geht in die Spardose. Fehlt der Zimmer-Großputz in einem 2-Wochen-Zeitraum, werden in dessen zweiter Woche ${eur(ROOM_PENALTY)} abgezogen.</p>`;
+    Krank-Tage zählen voll. Fehlt eine Pflicht-Zusatzaufgabe, kostet das ${eur(EXTRA_PENALTY)}. Jede Zusatzaufgabe mehr als gefordert bringt ${eur(EXTRA_REWARD)} ins Portemonnaie. Bonusaufgaben bringen je 1 €: höchstens ${eur(BONUS_WALLET_MAX)} pro Woche ins Portemonnaie, der Rest geht in die Spardose. Fehlt der Zimmer-Großputz in einem 2-Wochen-Zeitraum, werden in dessen zweiter Woche ${eur(ROOM_PENALTY)} abgezogen.</p>`;
   return h;
 }
 function openDay(id, k){
