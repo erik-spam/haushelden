@@ -75,6 +75,10 @@ section.block{margin:16px 0}
 .task .em{font-size:32px;width:44px;text-align:center;flex:none}
 .task .tx{flex:1;font-size:19px;line-height:1.2}
 .task .tx small{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.calm{background:linear-gradient(135deg,#eef4ff,#f6efff);border-radius:18px;padding:14px;box-shadow:var(--shadow)}
+.calm .stars{font-size:30px;letter-spacing:2px;min-height:38px;margin:6px 0 10px;word-break:break-all}
+.calm .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.calm .add{background:#7b6cf6;color:#fff;border-radius:16px;padding:12px 18px;font-size:19px;font-weight:600;box-shadow:var(--shadow)}
 .check{width:44px;height:44px;border-radius:50%;border:4px solid var(--line);display:grid;place-items:center;flex:none;font-size:24px;color:#fff;transition:all .2s}
 .task.done{background:var(--okbg);border-color:#bfeccf}
 .task.done .check{background:var(--ok);border-color:var(--ok)}
@@ -194,7 +198,7 @@ const BONUS = [
   {id:'b4', e:'👔', t:'Bei der Bügelwäsche geholfen'},
   {id:'b5', e:'🍳', t:'Ein Essen geplant und gekocht', s:'nicht nur pure Nudeln oder Ei'}
 ];
-const APP_VERSION = '2026-12-13c';
+const APP_VERSION = '2026-12-13d';
 const EXTRA_PENALTY = 0.5;
 const EXTRA_REWARD = 0.25;  // € pro Zusatzaufgabe über die Pflicht hinaus, ins Portemonnaie   // € pro fehlender Pflicht-Zusatzaufgabe
 const BONUS_WALLET_MAX = 1;  // € Bonus pro Woche ins Portemonnaie
@@ -515,6 +519,13 @@ function viewDay(){
   if(ui.parent) h += `<div class="row" style="margin-top:12px"><button class="btn small" onclick="toggleSick()">${r.sick?'✖ Krank-Eintrag entfernen':'🤒 Als krank eintragen'}</button></div>`;
   h += `</section>`;
 
+  // Sterne fürs Wegfliegen-Lassen: zählen nicht fürs Geld, einfach zum Freuen.
+  const calmN = r.calm||0, calmW = calmWeek(kid.id, monday(d));
+  h += `<section class="block"><div class="blocktitle"><h2>🌬️ Wegfliegen lassen</h2><span class="hint">so oft du willst · diese Woche ${calmW} ⭐</span></div>
+    <div class="calm"><div class="tx">Ich habe meine schlechte Laune oder meine bösen Worte wegfliegen lassen, statt sie jemandem an den Kopf zu werfen.</div>
+    <div class="stars">${calmN ? '⭐'.repeat(calmN) : '<span class="note">Noch kein Stern an diesem Tag.</span>'}</div>
+    <div class="row"><button class="add" onclick="addCalm(1)">⭐ Stern dazu</button>${ui.parent && calmN ? `<button class="btn small" onclick="addCalm(-1)">Einen Stern wegnehmen</button>` : ''}</div></div></section>`;
+
   // Zusatzaufgaben
   const w = calcWeek(kid, monday(d));
   const wX = windowFor('extra', k), lockX = !ui.parent && !wX.ok;
@@ -593,6 +604,14 @@ function toggleTask(kind, id){
   else if(kind==='extra'){ const t = EXTRA.find(x=>x.id===id); if(t && t.times){ const n = timesInWeek(kid.id, monday(parse(k)), id); toast(n>=t.times ? `💪 ${n}× diese Woche: Zusatzaufgabe geschafft!` : `🧽 ${n} von ${t.times}× diese Woche`); } else { const w2 = calcWeek(kid, monday(parse(k))); toast(w2.moreEx ? `💪 Extra geschafft! +${eur(EXTRA_REWARD)} fürs Portemonnaie` : '💪 Zusatzaufgabe geschafft!'); } }
   render();
 }
+function calmWeek(kidId, mon){ let n=0; for(let i=0;i<7;i++) n += rec(kidId, key(addDays(mon,i))).calm||0; return n; }
+function addCalm(n){
+  if(n<0 && !ui.parent) return;
+  if(!ui.parent){ const w = windowFor('room', ui.date); if(!w.ok){ toast(w.why); return; } }
+  const r = rec(ui.kid, ui.date, true); r.calm = Math.max(0, (r.calm||0) + n); if(!r.calm) delete r.calm; save();
+  if(n>0){ celebrate(['⭐','🌬️','💜','✨']); toast('🌬️ Stark! Weggeflogen.'); }
+  render();
+}
 function toggleRoom(){
   const cur = !!rec(ui.kid, ui.date).room;
   if(!ui.parent){
@@ -640,6 +659,7 @@ function viewWeek(){
         <div class="line posi"><span>🏆 Bonus fürs Portemonnaie</span><b>+${eur(w.walletBonus)}</b></div>
         ${w.spar?`<div class="line posi"><span>🐷 In die Spardose</span><b>+${eur(w.spar)}</b></div>`:''}
       </div>
+      ${(()=>{const n=calmWeek(kid.id, mon); return n?`<div class="line" style="margin:-4px 0 8px"><span>🌬️ Wegfliegen lassen</span><b>${'⭐'.repeat(Math.min(n,10))}${n>10?' '+n:''}</b></div>`:'';})()}
       <div class="pill" style="align-self:flex-start">🐷 Spardose gesamt: <b>${eur(sparTotal(kid))}</b></div>
     </div>`;
   }
