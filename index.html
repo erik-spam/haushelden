@@ -194,7 +194,7 @@ const BONUS = [
   {id:'b4', e:'👔', t:'Bei der Bügelwäsche geholfen'},
   {id:'b5', e:'🍳', t:'Ein Essen geplant und gekocht', s:'nicht nur pure Nudeln oder Ei'}
 ];
-const APP_VERSION = '2026-12-13';
+const APP_VERSION = '2026-12-13b';
 const EXTRA_PENALTY = 0.5;   // € pro fehlender Pflicht-Zusatzaufgabe
 const BONUS_WALLET_MAX = 1;  // € Bonus pro Woche ins Portemonnaie
 const UNLOCK_MIN = 17*60+30; // Tagesaufgaben ab 17:30
@@ -369,11 +369,12 @@ function sparTotal(kid){
   let s = 0; for(const m in weeks) s += Math.max(0, weeks[m] - BONUS_WALLET_MAX);
   return Math.max(0, s + ((S.sparIn||{})[kid.id]||0) - (S.sparOut[kid.id]||0));
 }
-/* Monatsziel: so viele verschiedene Zusatzaufgaben wie Pflichtaufgaben im Monat anfallen (Montage x Pflicht), höchstens alle. */
+/* Monatsziel: so viele verschiedene Zusatzaufgaben wie Pflichtaufgaben im Monat anfallen (Montage x Pflicht), höchstens 6. */
+const MONTH_GOAL_MAX = 6;
 function monthGoal(kid, d){
   let mondays = 0; const y = d.getFullYear(), m = d.getMonth();
   for(let x = new Date(y,m,1); x.getMonth()===m; x = addDays(x,1)) if(x.getDay()===1) mondays++;
-  return Math.min(EXTRA.length, mondays * kid.req);
+  return Math.min(MONTH_GOAL_MAX, mondays * kid.req);
 }
 /* Zimmer-Großputz: alle 2 Wochen, mit Eltern. Doppelwochen ab Montag, 30.11.2026. */
 const ROOM_PENALTY = 0.5; // € wenn der Großputz in 2 Wochen fehlt
