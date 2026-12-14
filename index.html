@@ -196,9 +196,22 @@ const BONUS = [
   {id:'b2', e:'🚗', t:'Auto gesaugt und geputzt'},
   {id:'b3', e:'🍂', t:'Einfahrt und Terrasse gekehrt, Laub weggebracht'},
   {id:'b4', e:'👔', t:'Bei der Bügelwäsche geholfen'},
-  {id:'b5', e:'🍳', t:'Ein Essen geplant und gekocht', s:'nicht nur pure Nudeln oder Ei'}
+  {id:'b5', e:'🍳', t:'Ein Essen geplant und gekocht', s:'nicht nur pure Nudeln oder Ei'},
+  {id:'b6', e:'🎵', t:'Instrument geübt (10 Minuten)', times:3, kids:['b']}
 ];
-const APP_VERSION = '2026-12-13d';
+/* Bonus mit times: zählt als ein Bonus (1 €), sobald so oft in derselben Woche abgehakt. kids: nur für diese Kinder. */
+const BONUS_TIMES = BONUS.filter(t=>t.times);
+const bonusFor = kidId => BONUS.filter(t=>!t.kids || t.kids.includes(kidId));
+function bonusOfWeek(kidId, monKey){
+  const mon = parse(monKey); let n = 0; const times = {};
+  for(let i=0;i<7;i++){ const r = (S.days[key(addDays(mon,i))]||{})[kidId]; if(!r) continue;
+    for(const id in r.bonus) if(r.bonus[id]){ if(BONUS_BY[id] && BONUS_BY[id].times) times[id]=(times[id]||0)+1; else n++; } }
+  for(const t of BONUS_TIMES) if((times[t.id]||0) >= t.times) n++;
+  return n;
+}
+const BONUS_BY = Object.fromEntries(BONUS.map(t=>[t.id,t]));
+function bonusTimesInWeek(kidId, mon, id){ let n=0; for(let i=0;i<7;i++) if(rec(kidId, key(addDays(mon,i))).bonus[id]) n++; return n; }
+const APP_VERSION = '2026-12-14';
 const EXTRA_PENALTY = 0.5;
 const EXTRA_REWARD = 0.25;  // € pro Zusatzaufgabe über die Pflicht hinaus, ins Portemonnaie   // € pro fehlender Pflicht-Zusatzaufgabe
 const BONUS_WALLET_MAX = 1;  // € Bonus pro Woche ins Portemonnaie
@@ -212,13 +225,16 @@ function defaults(){
     v:1, pin:null,
     kids:[
       {id:'a', name:'Sohn', age:11, base:4, req:2, emoji:'🚴', img:null, code:''},
-      {id:'b', name:'Tochter', age:8,  base:3, req:1, emoji:'🐶', img:null, code:''}
+      {id:'b', name:'Tochter', age:8,  base:4, baseOld:3, baseFrom:'2026-12-14', req:1, emoji:'🐶', img:null, code:''}
     ],
     days:{}, sparOut:{a:0,b:0}
   };
 }
 function load(){
-  try{ const s = JSON.parse(localStorage.getItem(LS)); if(s && s.kids && s.days) return s; }catch(e){}
+  try{ const s = JSON.parse(localStorage.getItem(LS)); if(s && s.kids && s.days){
+    // Ab 14.12.2026 gleiches Wochengeld (4 €) für beide Kinder; frühere Wochen behalten 3 €.
+    const b = s.kids.find(k=>k.id==='b'); if(b && b.base===3 && !b.baseFrom){ b.base = 4; b.baseOld = 3; b.baseFrom = '2026-12-14'; }
+    return s; } }catch(e){}
   return defaults();
 }
 let S = load();
@@ -236,8 +252,8 @@ function prune(){
   S.sparIn = S.sparIn || {};
   for(const kid of S.kids){
     const weeks = {};
-    for(const k of old){ const r = S.days[k][kid.id]; if(r){ const m = key(monday(parse(k))); weeks[m] = (weeks[m]||0) + cnt(r.bonus); } }
-    for(const m in weeks) S.sparIn[kid.id] = (S.sparIn[kid.id]||0) + Math.max(0, weeks[m] - BONUS_WALLET_MAX);
+    for(const k of old){ if(S.days[k][kid.id]) weeks[key(monday(parse(k)))] = 1; }
+    for(const m in weeks) S.sparIn[kid.id] = (S.sparIn[kid.id]||0) + Math.max(0, bonusOfWeek(kid.id, m) - BONUS_WALLET_MAX);
   }
   for(const k of old) delete S.days[k];
 }
@@ -335,9 +351,10 @@ function windowFor(kind, k){
 }
 
 /* ================= Rechnen ================= */
+function weekBase(kid, mon){ return kid.baseFrom && key(mon) < kid.baseFrom ? kid.baseOld : kid.base; }
 function calcWeek(kid, mon){
   const now = NOW(), today = key(now), yest = key(addDays(now,-1));
-  const share = kid.base/7;
+  const baseAmt = weekBase(kid, mon), share = baseAmt/7;
   let earned=0, lost=0, open=0, extras=0, bonus=0; const days=[];
   for(let i=0;i<7;i++){
     const d = addDays(mon,i), k = key(d), r = rec(kid.id,k);
@@ -346,10 +363,11 @@ function calcWeek(kid, mon){
     const got = r.sick ? share : share*done/total;
     earned += got;
     if(state === 'closed') lost += share - got; else open += share - got;
-    extras += cntPlain(r.extra); bonus += cnt(r.bonus);
+    extras += cntPlain(r.extra);
     days.push({d, k, done, total, sick:!!r.sick, state, got, ex:cnt(r.extra), bo:cnt(r.bonus)});
   }
   for(const t of TIMES) if(timesInWeek(kid.id, mon, t.id) >= t.times) extras++;
+  bonus = bonusOfWeek(kid.id, key(mon));
   const sun = key(addDays(mon,6));
   const over = today > sun, payday = today === sun;
   const missingEx = Math.max(0, kid.req - extras);
@@ -362,17 +380,13 @@ function calcWeek(kid, mon){
   const base = r2(Math.max(0, earned - (applyPen ? penalty + roomPen : 0)));
   const moreEx = Math.max(0, extras - kid.req), extraPay = r2(moreEx * EXTRA_REWARD);
   const total = r2(base + walletBonus + extraPay);
-  return {roomDue, roomOk, roomPen, days, share, earned:r2(earned), lost:r2(lost), open:r2(open), extras, missingEx, penalty, applyPen, moreEx, extraPay, bonus, walletBonus, spar, total, over, payday,
+  return {baseAmt, roomDue, roomOk, roomPen, days, share, earned:r2(earned), lost:r2(lost), open:r2(open), extras, missingEx, penalty, applyPen, moreEx, extraPay, bonus, walletBonus, spar, total, over, payday,
           possible: r2(Math.max(0, earned + open - (applyPen?penalty+roomPen:0)) + walletBonus + extraPay)};
 }
 function sparTotal(kid){
   const weeks = {};
-  for(const k in S.days){
-    const r = S.days[k][kid.id]; if(!r) continue;
-    const m = key(monday(parse(k)));
-    weeks[m] = (weeks[m]||0) + cnt(r.bonus);
-  }
-  let s = 0; for(const m in weeks) s += Math.max(0, weeks[m] - BONUS_WALLET_MAX);
+  for(const k in S.days){ if(S.days[k][kid.id]) weeks[key(monday(parse(k)))] = 1; }
+  let s = 0; for(const m in weeks) s += Math.max(0, bonusOfWeek(kid.id, m) - BONUS_WALLET_MAX);
   return Math.max(0, s + ((S.sparIn||{})[kid.id]||0) - (S.sparOut[kid.id]||0));
 }
 /* Monatsziel: so viele verschiedene Zusatzaufgaben wie Pflichtaufgaben im Monat anfallen (Montage x Pflicht), höchstens 6. */
@@ -469,8 +483,9 @@ function viewHome(){
         <div class="pill">⭐ Heute <b>${r.sick?'🤒':done+'/'+total}</b></div>
         <div class="pill">➕ Zusatz <b>${Math.min(w.extras,kid.req)}/${kid.req}</b></div>
         <div class="pill">🧹 <b>${roomDone(kid,now)?'✓':'offen'}</b></div>
-        <div class="pill">👛 <b>${eur(w.total)}</b></div>
-        <div class="pill">🐷 <b>${eur(sparTotal(kid))}</b></div>
+        <div class="pill">👛 Portemonnaie <b>${eur(w.total)}</b></div>
+        <div class="pill">🐷 Spardose gesamt <b>${eur(sparTotal(kid))}</b></div>
+        <div class="pill">🌬️ Sterne diese Woche <b>${calmWeek(kid.id, mon)} ⭐</b></div>
       </div>
       <div class="bar"><i style="width:${Math.round(100*w.earned/kid.base)}%"></i></div>
       <span class="go">Meine Aufgaben ➜</span>
@@ -508,7 +523,7 @@ function viewDay(){
   const wD = windowFor('daily', k);
   const {done, total} = dayDone(kid.id, k), due = showerDue(kid.id, k);
   const lockD = !ui.parent && !wD.ok;
-  h += `<section class="block"><div class="blocktitle"><h2>⭐ Tagesaufgaben</h2><span class="hint">${done} von ${total} · heute ${eur(kid.base/7)} verdienen</span></div>`;
+  h += `<section class="block"><div class="blocktitle"><h2>⭐ Tagesaufgaben</h2><span class="hint">${done} von ${total} · heute ${eur(weekBase(kid, monday(d))/7)} verdienen</span></div>`;
   if(r.sick) h += `<div class="banner sick">🤒 Krank eingetragen. Der Tag zählt trotzdem voll. Gute Besserung!</div>`;
   else if(!ui.parent && wD.night) h += `<div class="banner night">🌙 ${wD.why}</div>`;
   else if(!ui.parent && !wD.ok) h += `<div class="banner late">🔒 ${wD.why}</div>`;
@@ -549,7 +564,7 @@ function viewDay(){
   const lockB = !ui.parent && !windowFor('bonus',k).ok;
   h += `<section class="block"><div class="blocktitle"><h2>🏆 Bonusaufgaben</h2>
     <span class="hint">je 1 € · diese Woche ${w.bonus}× · 1 € pro Woche ins Portemonnaie, mehr in die Spardose 🐷</span></div>
-    <div class="tasks">` + BONUS.map(t=>taskBtn('bonus',t,r.bonus[t.id],lockB,t.s)).join('') + `</div></section>`;
+    <div class="tasks">` + bonusFor(kid.id).map(t=>taskBtn('bonus',t,r.bonus[t.id],lockB, t.times ? (()=>{const n=bonusTimesInWeek(kid.id, monday(d), t.id); return n>=t.times ? `diese Woche ${n}× · zählt als 1 € Bonus ✅` : `diese Woche ${n} von ${t.times}× · ${t.times}× pro Woche = 1 € Bonus`;})() : t.s)).join('') + `</div></section>`;
   return h;
 }
 /* Schuhe/Taschen/Jacken: mehrmals am Tag abhaken, zählt erst mit einem Haken nach 17:30 Uhr (oder am nächsten Tag nachgetragen). */
@@ -600,7 +615,9 @@ function toggleTask(kind, id){
   if(!w.ok){ toast(w.why); return; }
   const r = rec(kid.id,k,true); r[kind][id] = true; save();
   if(kind==='daily' && (()=>{const x=dayDone(kid.id,k);return x.done===x.total;})()) celebrate(['⭐','🎉','✨','💛','🌟']);
-  else if(kind==='bonus'){ celebrate(['💶','🪙','🏆']); const w2 = calcWeek(kid, monday(parse(k))); toast(w2.bonus>BONUS_WALLET_MAX?'🐷 +1 € in die Spardose!':'👛 +1 € Bonus fürs Portemonnaie!'); }
+  else if(kind==='bonus'){ const bt = BONUS_BY[id]; const mk = monday(parse(k)); const nt = bt && bt.times ? bonusTimesInWeek(kid.id, mk, id) : 0;
+    if(bt && bt.times && nt < bt.times) toast(`${bt.e} ${nt} von ${bt.times}× diese Woche`);
+    else { celebrate(['💶','🪙','🏆']); const w2 = calcWeek(kid, mk); toast(w2.bonus>BONUS_WALLET_MAX?'🐷 +1 € in die Spardose!':'👛 +1 € Bonus fürs Portemonnaie!'); } }
   else if(kind==='extra'){ const t = EXTRA.find(x=>x.id===id); if(t && t.times){ const n = timesInWeek(kid.id, monday(parse(k)), id); toast(n>=t.times ? `💪 ${n}× diese Woche: Zusatzaufgabe geschafft!` : `🧽 ${n} von ${t.times}× diese Woche`); } else { const w2 = calcWeek(kid, monday(parse(k))); toast(w2.moreEx ? `💪 Extra geschafft! +${eur(EXTRA_REWARD)} fürs Portemonnaie` : '💪 Zusatzaufgabe geschafft!'); } }
   render();
 }
@@ -650,17 +667,17 @@ function viewWeek(){
           <span class="sub">${'➕'.repeat(Math.min(dd.ex,3))}${'🏆'.repeat(Math.min(dd.bo,3))}</span></button>`;
       }).join('')}</div>
       <div class="lines">
-        <div class="line"><span>⭐ Tagesaufgaben (${eur(kid.base)} ÷ 7 Tage)</span><b>${eur(w.earned)}</b></div>
+        <div class="line"><span>⭐ Tagesaufgaben (${eur(w.baseAmt)} ÷ 7 Tage)</span><b>${eur(w.earned)}</b></div>
         ${w.lost>0?`<div class="line neg"><span>Abgezogen für fehlende Tagesaufgaben</span><b>−${eur(w.lost)}</b></div>`:''}
         <div class="line ${w.missingEx&&w.applyPen?'neg':''}"><span>➕ Zusatzaufgaben ${Math.min(w.extras,kid.req)}/${kid.req}${w.missingEx&&!w.applyPen?` <span class="mut">(bis Sonntag, sonst −${eur(w.penalty)})</span>`:''}</span>
           <b>${w.missingEx?(w.applyPen?'−'+eur(w.penalty):'noch '+w.missingEx):'✓'}</b></div>
         ${(()=>{const rp=roomPeriod(mon), rd=roomDone(kid,mon); return `<div class="line"><span>🧹 Zimmer-Großputz <span class="mut">(${shortDate(rp.start)} bis ${shortDate(rp.end)})</span></span><b class="${w.roomPen&&w.applyPen?'neg':''}">${rd?'✓ '+shortDate(rd):(w.roomPen?(w.applyPen?'−'+eur(w.roomPen):'offen, sonst −'+eur(ROOM_PENALTY)):'offen')}</b></div>`;})()}
         ${w.extraPay?`<div class="line posi"><span>➕ ${w.moreEx} Zusatzaufgabe${w.moreEx>1?'n':''} mehr als gefordert (je ${eur(EXTRA_REWARD)})</span><b>+${eur(w.extraPay)}</b></div>`:''}
         <div class="line posi"><span>🏆 Bonus fürs Portemonnaie</span><b>+${eur(w.walletBonus)}</b></div>
-        ${w.spar?`<div class="line posi"><span>🐷 In die Spardose</span><b>+${eur(w.spar)}</b></div>`:''}
+        ${w.spar?`<div class="line posi"><span>🐷 Diese Woche neu in die Spardose</span><b>+${eur(w.spar)}</b></div>`:''}
       </div>
       ${(()=>{const n=calmWeek(kid.id, mon); return n?`<div class="line" style="margin:-4px 0 8px"><span>🌬️ Wegfliegen lassen</span><b>${'⭐'.repeat(Math.min(n,10))}${n>10?' '+n:''}</b></div>`:'';})()}
-      <div class="pill" style="align-self:flex-start">🐷 Spardose gesamt: <b>${eur(sparTotal(kid))}</b></div>
+      <div class="pill" style="align-self:flex-start">🐷 Spardose gesamt (noch nicht ausgezahlt): <b style="white-space:nowrap">${eur(sparTotal(kid))}</b></div>
     </div>`;
   }
   h += `</div><p class="note" style="margin:16px 4px">So wird gerechnet: Jeder Tag ist ein Siebtel des Wochengelds wert, jede Tagesaufgabe ein gleich großer Teil davon: ein Sechstel, oder ein Siebtel an Tagen, an denen Duschen dran ist.
