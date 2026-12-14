@@ -211,7 +211,7 @@ function bonusOfWeek(kidId, monKey){
 }
 const BONUS_BY = Object.fromEntries(BONUS.map(t=>[t.id,t]));
 function bonusTimesInWeek(kidId, mon, id){ let n=0; for(let i=0;i<7;i++) if(rec(kidId, key(addDays(mon,i))).bonus[id]) n++; return n; }
-const APP_VERSION = '2026-12-14';
+const APP_VERSION = '2026-12-14b';
 const EXTRA_PENALTY = 0.5;
 const EXTRA_REWARD = 0.25;  // € pro Zusatzaufgabe über die Pflicht hinaus, ins Portemonnaie   // € pro fehlender Pflicht-Zusatzaufgabe
 const BONUS_WALLET_MAX = 1;  // € Bonus pro Woche ins Portemonnaie
@@ -485,7 +485,6 @@ function viewHome(){
         <div class="pill">🧹 <b>${roomDone(kid,now)?'✓':'offen'}</b></div>
         <div class="pill">👛 Portemonnaie <b>${eur(w.total)}</b></div>
         <div class="pill">🐷 Spardose gesamt <b>${eur(sparTotal(kid))}</b></div>
-        <div class="pill">🌬️ Sterne diese Woche <b>${calmWeek(kid.id, mon)} ⭐</b></div>
       </div>
       <div class="bar"><i style="width:${Math.round(100*w.earned/kid.base)}%"></i></div>
       <span class="go">Meine Aufgaben ➜</span>
