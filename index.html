@@ -174,8 +174,8 @@ const DAILY = [
 ];
 /* Duschen: alle 2 Tage ohne Aufforderung. Fällig, wenn am Vortag nicht geduscht wurde. Dann zählt es als zusätzliche Tagesaufgabe. */
 const SHOWER = {id:'sh', e:'🚿', t:'Geduscht, ohne Aufforderung'};
-const SHOWER_PAUSE = '2026-12-14'; // an diesem Tag ist Duschen keine Pflicht (Neustart am Folgetag)
-function showerDue(kidId, k){ if(k === SHOWER_PAUSE) return false; return !rec(kidId, key(addDays(parse(k),-1))).daily.sh; }
+const SHOWER_PAUSES = ['2026-12-14', '2026-12-17']; // an diesen Tagen ist Duschen keine Pflicht (dann am Folgetag fällig)
+function showerDue(kidId, k){ if(SHOWER_PAUSES.includes(k)) return false; return !rec(kidId, key(addDays(parse(k),-1))).daily.sh; }
 function tasksFor(kidId, k){ return showerDue(kidId, k) ? [...DAILY, SHOWER] : DAILY; }
 function dayDone(kidId, k){ const r = rec(kidId, k), ts = tasksFor(kidId, k); return {done: ts.filter(t=>r.daily[t.id]).length, total: ts.length}; }
 const EXTRA = [
@@ -212,7 +212,7 @@ function bonusOfWeek(kidId, monKey){
 }
 const BONUS_BY = Object.fromEntries(BONUS.map(t=>[t.id,t]));
 function bonusTimesInWeek(kidId, mon, id){ let n=0; for(let i=0;i<7;i++) if(rec(kidId, key(addDays(mon,i))).bonus[id]) n++; return n; }
-const APP_VERSION = '2026-12-14d';
+const APP_VERSION = '2026-12-17';
 const EXTRA_PENALTY = 0.5;
 const EXTRA_REWARD = 0.25;  // € pro Zusatzaufgabe über die Pflicht hinaus, ins Portemonnaie   // € pro fehlender Pflicht-Zusatzaufgabe
 const BONUS_WALLET_MAX = 1;  // € Bonus pro Woche ins Portemonnaie
@@ -530,7 +530,7 @@ function viewDay(){
   else if(wD.late && !ui.parent && done<total) h += `<div class="banner late">⏰ Das ist gestern. Du darfst heute noch nachhaken.</div>`;
   if(done===total && !r.sick) h += `<div class="banner done">🎉 Alle Tagesaufgaben geschafft! Super!</div>`;
   h += `<div class="tasks">` + DAILY.map(t=> t.id===MULTI ? multiBtn(r, k, lockD) : taskBtn('daily',t,r.daily[t.id],lockD)).join('')
-    + taskBtn('daily', SHOWER, r.daily.sh, lockD, due ? 'alle 2 Tage · heute dran' : (k===SHOWER_PAUSE ? 'Startet morgen wieder · heute freiwillig' : 'Gestern geduscht, heute freiwillig')) + `</div>`;
+    + taskBtn('daily', SHOWER, r.daily.sh, lockD, due ? 'alle 2 Tage · heute dran' : (SHOWER_PAUSES.includes(k) ? 'Heute ausgesetzt · morgen dran · heute freiwillig' : 'Gestern geduscht, heute freiwillig')) + `</div>`;
   if(ui.parent) h += `<div class="row" style="margin-top:12px"><button class="btn small" onclick="toggleSick()">${r.sick?'✖ Krank-Eintrag entfernen':'🤒 Als krank eintragen'}</button></div>`;
   h += `</section>`;
 
