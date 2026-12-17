@@ -1,6 +1,6 @@
 // Haushelden: lässt die App auch ohne Internet starten.
 // Bei jeder neuen App-Version wird CACHE hochgezählt, damit das Tablet die neue Version sicher übernimmt.
-const CACHE = 'haushelden-2026-12-17';
+const CACHE = 'haushelden-2026-12-17b';
 const FILES = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './junge.png', './maedchen.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'}))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });

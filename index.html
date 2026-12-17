@@ -212,7 +212,8 @@ function bonusOfWeek(kidId, monKey){
 }
 const BONUS_BY = Object.fromEntries(BONUS.map(t=>[t.id,t]));
 function bonusTimesInWeek(kidId, mon, id){ let n=0; for(let i=0;i<7;i++) if(rec(kidId, key(addDays(mon,i))).bonus[id]) n++; return n; }
-const APP_VERSION = '2026-12-17';
+const APP_VERSION = '2026-12-17b';
+const BACKFILL_DAYS = 3;  // so viele vergangene Tage dürfen die Kinder noch nachtragen (Eltern immer)
 const EXTRA_PENALTY = 0.5;
 const EXTRA_REWARD = 0.25;  // € pro Zusatzaufgabe über die Pflicht hinaus, ins Portemonnaie   // € pro fehlender Pflicht-Zusatzaufgabe
 const BONUS_WALLET_MAX = 1;  // € Bonus pro Woche ins Portemonnaie
@@ -346,7 +347,7 @@ function windowFor(kind, k){
     }
     return {ok:true};
   }
-  if(k === yest) return {ok:true, late:true};
+  if(k < today && k >= key(addDays(now,-BACKFILL_DAYS))) return {ok:true, late:true};
   if(k > today) return {ok:false, why:'Dieser Tag kommt erst noch.'};
   return {ok:false, why:'Dieser Tag ist vorbei. Nur Eltern können ihn noch ändern.'};
 }
@@ -354,13 +355,13 @@ function windowFor(kind, k){
 /* ================= Rechnen ================= */
 function weekBase(kid, mon){ return kid.baseFrom && key(mon) < kid.baseFrom ? kid.baseOld : kid.base; }
 function calcWeek(kid, mon){
-  const now = NOW(), today = key(now), yest = key(addDays(now,-1));
+  const now = NOW(), today = key(now), firstOpen = key(addDays(now,-BACKFILL_DAYS));
   const baseAmt = weekBase(kid, mon), share = baseAmt/7;
   let earned=0, lost=0, open=0, extras=0, bonus=0; const days=[];
   for(let i=0;i<7;i++){
     const d = addDays(mon,i), k = key(d), r = rec(kid.id,k);
     const {done, total} = dayDone(kid.id, k);
-    const state = k > today ? 'future' : (k >= yest ? 'open' : 'closed');
+    const state = k > today ? 'future' : (k >= firstOpen ? 'open' : 'closed');
     const got = r.sick ? share : share*done/total;
     earned += got;
     if(state === 'closed') lost += share - got; else open += share - got;
@@ -527,7 +528,7 @@ function viewDay(){
   if(r.sick) h += `<div class="banner sick">🤒 Krank eingetragen. Der Tag zählt trotzdem voll. Gute Besserung!</div>`;
   else if(!ui.parent && wD.night) h += `<div class="banner night">🌙 ${wD.why}</div>`;
   else if(!ui.parent && !wD.ok) h += `<div class="banner late">🔒 ${wD.why}</div>`;
-  else if(wD.late && !ui.parent && done<total) h += `<div class="banner late">⏰ Das ist gestern. Du darfst heute noch nachhaken.</div>`;
+  else if(wD.late && !ui.parent && done<total) { const back = Math.round((parse(today) - parse(k))/864e5), until = addDays(parse(k), BACKFILL_DAYS); h += `<div class="banner late">⏰ Das ist ${back===1?'gestern':'vor '+back+' Tagen'}. Du darfst ${key(until)===today?'heute noch':'noch bis '+WDL[until.getDay()]+', '+shortDate(until)} nachhaken.</div>`; }
   if(done===total && !r.sick) h += `<div class="banner done">🎉 Alle Tagesaufgaben geschafft! Super!</div>`;
   h += `<div class="tasks">` + DAILY.map(t=> t.id===MULTI ? multiBtn(r, k, lockD) : taskBtn('daily',t,r.daily[t.id],lockD)).join('')
     + taskBtn('daily', SHOWER, r.daily.sh, lockD, due ? 'alle 2 Tage · heute dran' : (SHOWER_PAUSES.includes(k) ? 'Heute ausgesetzt · morgen dran · heute freiwillig' : 'Gestern geduscht, heute freiwillig')) + `</div>`;
@@ -567,7 +568,7 @@ function viewDay(){
     <div class="tasks">` + bonusFor(kid.id).map(t=>taskBtn('bonus',t,r.bonus[t.id],lockB, t.times ? (()=>{const n=bonusTimesInWeek(kid.id, monday(d), t.id); return n>=t.times ? `diese Woche ${n}× · zählt als 1 € Bonus ✅` : `diese Woche ${n} von ${t.times}× · ${t.times}× pro Woche = 1 € Bonus`;})() : t.s)).join('') + `</div></section>`;
   return h;
 }
-/* Schuhe/Taschen/Jacken: mehrmals am Tag abhaken, zählt erst mit einem Haken nach 17:30 Uhr (oder am nächsten Tag nachgetragen). */
+/* Schuhe/Taschen/Jacken: mehrmals am Tag abhaken, zählt erst mit einem Haken nach 17:30 Uhr (oder später nachgetragen). */
 const MULTI = 'd1', MULTI_GAP = 5; // Minuten Abstand zwischen zwei Haken
 function multiBtn(r, k, locked){
   const t = DAILY.find(x=>x.id===MULTI), log = r.d1log || [], on = !!r.daily[MULTI];
